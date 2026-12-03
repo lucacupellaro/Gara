@@ -271,7 +271,7 @@ function renderComuneDetail(pane) {
   pane.append(el('h2', { text: `${p.nome} (${p.prov || ''})` }),
     el('div', { class: 'muted', text: `ISTAT ${p.istat} · catasto ${p.catasto} · zona sismica ${p.zona_sismica || '—'} · ${nf1.format(comVal(p.catasto, 'area_km2'))} km²` }));
   const pc = pvComune(S.selCom);
-  const fc = forecastSection(pc, pc ? `Mediana delle ${pc.n} zone OMI del Comune con la serie completa` : null, S.selCom);
+  const fc = forecastSection(pc, pc ? `Mediana delle ${pc.n} zone OMI del Comune con la serie completa` : null);
   if (fc) pane.append(fc);
   pane.append(el('h3', { text: 'Rischi e servizi' }));
   pane.append(el('p', { class: 'muted', text: 'Distanze dal municipio (o da un punto interno al comune). 0 km = il punto è dentro l’area. I servizi fuori comune contano per la distanza. Clic su una riga per mapparla.' }));

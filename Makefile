@@ -28,7 +28,7 @@ CLUSTER_OUT := $(WEB)/cluster_zone.json
 PRICES_OUT  := $(WEB)/omi.json
 PREV_OUT    := $(WEB)/previsioni.json
 
-.PHONY: all help venv omi omi-plan omi-test osm territorio cluster prices previsioni commenti data serve serve-public status clean clean-all
+.PHONY: all help venv omi omi-plan omi-test osm territorio cluster prices previsioni data serve serve-public status clean clean-all
 
 all: data  ## prepara tutti i dati della web app
 
@@ -88,13 +88,10 @@ prices: $(PRICES_OUT)  ## esporta le quotazioni OMI per la web app
 $(PRICES_OUT) $(WEB)/zones.geojson &: webapp/build_data.py $(DB)
 	$(PY_SYS) webapp/build_data.py
 
-# ------------------------------------------------------------------ previsione prezzi + commenti
+# ------------------------------------------------------------------ previsione prezzi
 # leggono solo omi.json e territorio.json gia' presenti in webapp/data
 previsioni: | $(VENV)/.ok  ## previsione del prezzo al m2 a 1-5 anni con bande (gradient boosting + CQR)
 	$(PY) pipeline/build_previsioni.py
-
-commenti: | $(VENV)/.ok  ## commenti DeepSeek sul perche' della previsione (OpenRouter, chiave in backend/.env, ~1 $)
-	$(PY) pipeline/build_commenti.py
 
 data: prices territorio cluster previsioni  ## tutti i dati della web app
 

@@ -313,7 +313,7 @@ function renderZone() {
   );
   if (!featByKey.has(k)) pane.append(el('div', { class: 'muted', text: `Zona senza perimetro nel ${D.geomSem} (non più esistente o ridefinita).` }));
 
-  const fc = forecastSection(pvZone(k), 'Abitazioni civili in stato normale, in questa zona OMI', k);
+  const fc = forecastSection(pvZone(k), 'Abitazioni civili in stato normale, in questa zona OMI');
   if (fc) pane.append(fc);
 
   // history chart for the selected tipologia

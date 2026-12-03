@@ -251,8 +251,6 @@ table.ind td:first-child { white-space: normal; color: var(--text-2); }
 .up { color: #1d7a3e; } .down { color: #b42318; }
 .horizon { display: flex; align-items: center; gap: 12px; }
 .horizon .seg button { min-width: 36px; padding: 0 10px; }
-.why { font-size: 13px; line-height: 20px; color: var(--text); background: var(--raised); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
-.why-label { font-size: 12px; line-height: 16px; color: var(--muted); }
 
 /* cluster */
 .legend-inline { display: inline-flex; align-items: center; gap: 6px; }

@@ -1,7 +1,6 @@
 'use strict';
 /* Previsione del prezzo al m² (pipeline/build_previsioni.py): gradient boosting con regressione
    quantile e bande conformal (CQR), abitazioni civili in stato normale, fino a 5 anni.
-   Il commento sul perché (se presente) è generato da DeepSeek in pipeline/build_commenti.py.
    Usa i globali di app.js (S, D, el, sv, pal, niceTicks, nf0, nf1, signed). */
 
 let PV = null;
@@ -10,8 +9,6 @@ const fcCol = () => FC_COL[isDark() ? 'dark' : 'light'];
 
 async function loadPrevisioni() {
   try { const r = await fetch('data/previsioni.json'); if (r.ok) PV = await r.json(); } catch (e) { PV = null; }
-  if (!PV) return;
-  try { const r = await fetch('data/commenti.json', { cache: 'no-cache' }); if (r.ok) PV.commenti = await r.json(); } catch (e) { /* commenti non generati */ }
 }
 const pvZone = (k) => (PV && PV.zone[k]) || null;
 const pvComune = (cat) => (PV && PV.comuni[cat]) || null;
@@ -35,8 +32,8 @@ function horizonButtons(onPick) {
     'aria-selected': String(S.hor === a), text: String(a), onclick: () => onPick(a) }));
 }
 
-/* sezione completa: titolo, riquadri, grafico, orizzonte, commento, nota sull'affidabilità */
-function forecastSection(series, sub, commentKey) {
+/* sezione completa: titolo, riquadri, grafico, orizzonte, nota sull'affidabilità */
+function forecastSection(series, sub) {
   const box = el('section', { class: 'fc' });
   if (!PV) return null;
   if (!series) {
@@ -70,12 +67,6 @@ function forecastSection(series, sub, commentKey) {
   const hor = el('div', { class: 'horizon' }, el('span', { class: 'muted', text: 'Orizzonte, anni' }),
     el('div', { class: 'seg', role: 'tablist', 'aria-label': 'Orizzonte in anni' }, ...horizonButtons(setHor)));
   box.append(hor);
-
-  const why = commentKey && PV.commenti && PV.commenti.voci[commentKey];
-  if (why) box.append(el('div', { class: 'why' },
-    el('span', { class: 'why-label', text: 'Perché sale o scende' }),
-    el('span', { text: why.t }),
-    el('span', { class: 'why-label', text: `Testo generato da ${PV.commenti.modello.split('/').pop()} sui soli dati di questa scheda; il commento si riferisce all’andamento a 1, 3 e 5 anni` })));
 
   const bt = PV.backtest.risultati, r = bt.find((x) => x.h === Math.min(h, bt.length));
   box.append(el('p', { class: 'muted', text: h <= bt.length

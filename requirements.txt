@@ -1,5 +1,5 @@
-# Pipeline dati della web app: scripts/*.py (territorio, cluster, OSM) e pipeline/*.py (previsioni, commenti).
-# webapp/build_data.py, scripts/omi_lazio.py e pipeline/build_commenti.py usano solo la libreria standard.
+# Pipeline dati della web app: scripts/*.py (territorio, cluster, OSM) e pipeline/build_previsioni.py.
+# webapp/build_data.py e scripts/omi_lazio.py usano solo la libreria standard.
 numpy>=1.26
 pandas>=2.2
 geopandas>=1.0
