@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home Tracking Analyzer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800;900&family=IBM+Plex+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* === TOKENS (Broadside: ink on fire) =====================================
+   Palco fisso 1920×1080 scalato da <deck-stage>: le misure sono in px del palco
+   (13vw → 250px, 4.5vw → 86px, 1.6vw → 31px, 1.2vw → 23px, 0.72vw → 14px). */
+:root {
+  --ink: #111111; --ink-alt: #1A1A18; --fire: #E85D26;
+  --cream: #F0ECE5; --cream-2: #888880; --cream-3: #505048; --hair: #282826;
+  --on-fire-2: rgba(17,17,17,.75); --on-fire-3: rgba(17,17,17,.55); --on-fire-hair: rgba(17,17,17,.2);
+  --pad-x: 106px; --pad-y: 59px;
+  --barlow: "Barlow", "Noto Sans SC", sans-serif;
+  --mono: "IBM Plex Mono", monospace;
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+}
+html, body { margin: 0; background: #000; }
+
+/* === SLIDE BASE ========================================================== */
+deck-stage > section {
+  box-sizing: border-box; width: 1920px; height: 1080px; overflow: hidden;
+  padding: var(--pad-y) var(--pad-x);
+  display: flex; flex-direction: column;
+  background: var(--ink); color: var(--cream);
+  font-family: var(--barlow); font-size: 23px; line-height: 1.6;
+}
+section.fire { background: var(--fire); color: var(--ink); }
+section h1, section h2, section h3, section p { margin: 0; }
+
+/* chrome superiore/inferiore (solo slide di contenuto) */
+.chrome, .foot {
+  display: flex; justify-content: space-between; align-items: center;
+  font: 500 14px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--cream-3);
+}
+.chrome { padding-bottom: 12px; border-bottom: 1px solid var(--hair); margin-bottom: 36px; }
+.foot { padding-top: 12px; border-top: 1px solid var(--hair); margin-top: auto; }
+.foot b { color: var(--cream-2); font-weight: 500; }
+
+.kicker { font: 500 14px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--fire); margin-bottom: 14px; }
+.fire .kicker { color: var(--on-fire-3); }
+h1 { font-weight: 800; font-size: 144px; line-height: .9; letter-spacing: -.03em; }
+h2 { font-weight: 700; font-size: 76px; line-height: 1.05; letter-spacing: -.02em; }
+h3 { font-weight: 600; font-size: 34px; line-height: 1.15; letter-spacing: -.01em; }
+.lead { font-size: 31px; line-height: 1.45; }
+.cap { font-size: 18px; line-height: 1.5; color: var(--cream-2); }
+.mono { font: 500 14px/1.6 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--cream-3); }
+.rule { width: 36px; height: 2px; background: var(--fire); }
+.fire .rule { background: var(--ink); }
+.num { font: 500 21px/1 var(--mono); letter-spacing: .1em; color: rgba(17,17,17,.45); }
+.o { color: var(--fire); }
+ul.slash { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+ul.slash li { position: relative; padding-left: 30px; }
+ul.slash li::before { content: "/"; position: absolute; left: 0; font: 700 1em var(--mono); color: var(--fire); }
+.tag { display: inline-block; font: 500 13px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase;
+       color: var(--fire); border: 1px solid var(--fire); padding: 5px 10px; white-space: nowrap; }
+
+/* === ANIMAZIONI D'INGRESSO (ripartono a ogni attivazione della slide) ==== */
+[data-anim] { opacity: 0; }
+section[data-deck-active] [data-anim] { animation: .6s var(--ease-enter) both; }
+section[data-deck-active] [data-anim="up"] { animation-name: up; }
+section[data-deck-active] [data-anim="in"] { animation-name: in; }
+section[data-deck-active] [data-anim="grow"] { animation-name: grow; }
+section[data-deck-active] [data-anim="growx"] { animation-name: growx; }
+[data-d="1"] { animation-delay: .08s !important; } [data-d="2"] { animation-delay: .16s !important; }
+[data-d="3"] { animation-delay: .24s !important; } [data-d="4"] { animation-delay: .32s !important; }
+[data-d="5"] { animation-delay: .40s !important; } [data-d="6"] { animation-delay: .48s !important; }
+@keyframes up { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
+@keyframes in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes grow { from { opacity: 1; transform: scaleY(0); } to { opacity: 1; transform: scaleY(1); } }
+@keyframes growx { from { opacity: 1; transform: scaleX(0); } to { opacity: 1; transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) {
+  [data-anim] { opacity: 1 !important; animation: none !important; transform: none !important; }
+}
+@media print { [data-anim] { opacity: 1 !important; animation: none !important; transform: none !important; } }
+
+/* === 01 COPERTINA ======================================================== */
+.cover { justify-content: space-between; }
+.cover h1 { max-width: 1600px; }
+.cover .lead { color: var(--on-fire-2); max-width: 1180px; margin-top: 36px; }
+.cover-foot { display: flex; justify-content: space-between; font: 500 14px/1 var(--mono); letter-spacing: .14em;
+              text-transform: uppercase; color: var(--on-fire-3); padding-top: 12px; border-top: 1px solid var(--on-fire-hair); }
+
+/* === 02 FONTI ============================================================ */
+table.src { width: 100%; border-collapse: collapse; margin-top: 32px; }
+table.src th { font: 500 13px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--cream-3);
+               text-align: left; padding: 0 16px 14px 0; border-bottom: 1px solid var(--hair); }
+table.src th.m, table.src td.m { text-align: center; width: 132px; padding-right: 0; }
+table.src td { padding: 16px 16px 16px 0; border-bottom: 1px solid var(--hair); vertical-align: top; font-size: 21px; line-height: 1.35; }
+table.src td.name { font-weight: 700; font-size: 25px; color: var(--cream); width: 330px; }
+table.src td.name small { display: block; font: 500 13px/1.6 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--cream-2); margin-top: 4px; }
+table.src td.what { color: var(--cream-2); }
+table.src td.ver { font: 500 14px/1.5 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--cream-2); width: 280px; }
+.dot { display: inline-block; width: 14px; height: 14px; background: var(--fire); }
+.dot.off { background: transparent; border: 1px solid var(--cream-3); width: 12px; height: 12px; }
+
+/* === 03 KPI ============================================================== */
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 56px; margin-top: auto; margin-bottom: 40px; }
+.stat { border-top: 1px solid var(--hair); padding-top: 28px; display: flex; flex-direction: column; gap: 18px; }
+.stat-v { font-weight: 900; font-size: 196px; line-height: .9; letter-spacing: -.04em; color: var(--fire); }
+.stat-v small { font-size: .45em; letter-spacing: -.02em; }
+.stat-l { font-size: 31px; line-height: 1.3; font-weight: 500; }
+.stat .mono { color: var(--cream-2); }
+
+/* === 04 CLUSTER ========================================================== */
+.split { display: grid; grid-template-columns: 1.25fr 1fr; gap: 80px; flex: 1; min-height: 0; margin-top: 32px; }
+.blocks { display: flex; flex-direction: column; gap: 0; }
+.block { display: grid; grid-template-columns: 190px 1fr; gap: 20px; padding: 18px 0; border-top: 1px solid var(--hair); }
+.block h3 { font-size: 30px; }
+.block h3 span { display: block; font: 500 13px/1.6 var(--mono); letter-spacing: .12em; color: var(--cream-2); text-transform: uppercase; margin-top: 6px; }
+.block p { font-size: 21px; line-height: 1.4; color: var(--cream); }
+.block .src-line { font: 500 13px/1.5 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--fire); margin-top: 8px; display: block; }
+.method { border-top: 1px solid var(--hair); padding-top: 16px; }
+
+.chart-v { display: flex; flex-direction: column; }
+.bars { display: flex; align-items: flex-end; gap: 22px; height: 400px; border-left: 1px solid var(--hair); border-bottom: 1px solid var(--hair); padding: 0 0 0 22px; }
+.bar { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; gap: 10px; }
+.bar i { display: block; width: 100%; background: var(--cream-3); transform-origin: bottom; }
+.bar.accent i { background: var(--fire); }
+.bar b { font: 500 16px/1 var(--mono); letter-spacing: .06em; color: var(--cream-2); }
+.bar.accent b { color: var(--fire); }
+.bar-x { display: flex; gap: 22px; padding-left: 23px; margin-top: 10px; }
+.bar-x span { flex: 1; text-align: center; font: 500 14px/1 var(--mono); letter-spacing: .14em; color: var(--cream-3); text-transform: uppercase; }
+
+/* === 05 PREVISIONE: MODELLO ============================================= */
+.cols3 { display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 56px; flex: 1; min-height: 0; margin-top: 30px; }
+.col { display: flex; flex-direction: column; gap: 16px; border-top: 1px solid var(--hair); padding-top: 20px; }
+.col h3 { font-size: 30px; }
+.formula { font: 500 22px/1.6 var(--mono); color: var(--cream); background: var(--ink-alt); border-left: 2px solid var(--fire); padding: 16px 20px; letter-spacing: 0; }
+.formula em { font-style: normal; color: var(--fire); }
+.col p, .col li { font-size: 20px; line-height: 1.4; }
+.feat { display: grid; grid-template-columns: 128px 1fr; gap: 6px 16px; font-size: 19px; line-height: 1.35; }
+.feat dt { font: 500 13px/1.7 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--cream-2); }
+.feat dd { margin: 0; }
+.feat dd i { font-style: normal; font: 500 12px/1 var(--mono); letter-spacing: .1em; color: var(--fire); text-transform: uppercase; margin-left: 6px; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; font-size: 19px; line-height: 1.4; }
+.kv span:nth-child(odd) { font: 500 13px/1.75 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--cream-2); }
+
+/* === 06 PREVISIONE: VALIDAZIONE ========================================= */
+.split2 { display: grid; grid-template-columns: 1.1fr 1fr; gap: 96px; flex: 1; min-height: 0; margin-top: 28px; }
+.pair { flex: 1; display: flex; gap: 6px; align-items: flex-end; height: 100%; }
+.pair i { flex: 1; display: block; transform-origin: bottom; }
+.pair i.n { background: var(--cream-3); } .pair i.m { background: var(--fire); }
+.gbars { display: flex; align-items: flex-end; gap: 34px; height: 380px; border-left: 1px solid var(--hair); border-bottom: 1px solid var(--hair); padding-left: 26px; }
+.gbar { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; }
+.gbar .vals { display: flex; justify-content: space-between; font: 500 14px/1 var(--mono); color: var(--cream-2); margin-bottom: 8px; }
+.gbar .vals b { color: var(--fire); font-weight: 500; }
+.legend { display: flex; gap: 28px; font: 500 14px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--cream-2); margin-bottom: 22px; }
+.legend i { display: inline-block; width: 14px; height: 14px; margin-right: 10px; vertical-align: -2px; }
+.hbars { display: flex; flex-direction: column; gap: 18px; margin-top: 8px; }
+.hrow { display: grid; grid-template-columns: 250px 1fr 96px; align-items: center; gap: 18px; }
+.hrow span { font-size: 21px; line-height: 1.2; }
+.hrow span small { display: block; font: 500 12px/1.5 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--cream-3); }
+.htrack { height: 22px; border-left: 1px solid var(--hair); position: relative; }
+.htrack i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--cream-3); transform-origin: left; }
+.hrow.accent .htrack i { background: var(--fire); }
+.hrow b { font: 500 18px/1 var(--mono); text-align: right; color: var(--cream-2); }
+.hrow.accent b { color: var(--fire); }
+
+/* === 07 ASSISTENTE ======================================================= */
+.flow { display: grid; grid-template-columns: 1fr 60px 1fr 60px 1.15fr 60px 1.1fr; align-items: stretch; margin-top: 34px; }
+.node { border-top: 2px solid var(--cream-3); padding-top: 18px; display: flex; flex-direction: column; gap: 10px; }
+.node.hot { border-top-color: var(--fire); }
+.node h3 { font-size: 30px; }
+.node p { font-size: 19px; line-height: 1.4; color: var(--cream-2); }
+.node .mono { color: var(--cream-2); }
+.arrow { display: flex; align-items: flex-start; justify-content: center; padding-top: 4px; font: 700 34px/1 var(--mono); color: var(--fire); }
+.tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 56px; margin-top: 30px; }
+.trow { display: grid; grid-template-columns: 1fr auto; gap: 12px; padding: 13px 0; border-top: 1px solid var(--hair); font-size: 19px; line-height: 1.3; }
+.trow code { font: 500 16px/1.3 var(--mono); color: var(--cream); }
+.trow em { font-style: normal; font: 500 12px/1.6 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--fire); text-align: right; }
+
+/* === 08 CHIUSURA ========================================================= */
+.close { justify-content: space-between; }
+.close .display { font-weight: 900; font-size: 196px; line-height: .88; letter-spacing: -.04em; max-width: 1700px; }
+.close .lim { display: grid; grid-template-columns: repeat(3, 1fr); gap: 48px; border-top: 1px solid var(--on-fire-hair); padding-top: 22px; }
+.close .lim p { font-size: 23px; line-height: 1.4; color: var(--on-fire-2); }
+.close .lim b { display: block; font: 500 14px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ink); margin-bottom: 12px; }
+
+/* clustering · metodo */
+.steps { display: flex; flex-direction: column; }
+.step { display: flex; align-items: baseline; gap: 18px; padding: 12px 0; border-top: 1px solid var(--hair); }
+.step > b { flex: 0 0 30px; font: 500 15px/1.5 var(--mono); color: var(--fire); }
+.step > div { flex: 1; display: block; }
+.step h4 { margin: 0; font-size: 21px; font-weight: 600; line-height: 1.25; }
+.step p { margin: 3px 0 0; font-size: 17px; line-height: 1.4; color: var(--cream-2); }
+.step code { font: 500 15px/1 var(--mono); color: var(--cream); }
+.ctab { width: 100%; border-collapse: collapse; font-size: 17px; }
+.ctab th { font: 500 12px/1.4 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--cream-3); text-align: right; padding: 0 0 10px 10px; font-weight: 500; }
+.ctab th:nth-child(-n+2), .ctab td:nth-child(-n+2) { text-align: left; }
+.ctab td { padding: 11px 0 11px 10px; border-top: 1px solid var(--hair); text-align: right; font-family: var(--mono); font-size: 16px; color: var(--cream-2); vertical-align: top; }
+.ctab td:first-child { color: var(--fire); padding-left: 0; }
+.ctab td:nth-child(2) { font-family: inherit; font-size: 17px; color: var(--cream); line-height: 1.3; }
+
+.metab { width: 100%; border-collapse: collapse; }
+.metab th { font: 500 12px/1.4 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--cream-3); text-align: right; padding: 0 0 12px 12px; font-weight: 500; }
+.metab th small { display: block; color: var(--cream-3); letter-spacing: .06em; text-transform: none; }
+.metab td { font: 500 22px/1 var(--mono); color: var(--cream-2); text-align: right; padding: 17px 0 17px 12px; border-top: 1px solid var(--hair); }
+.metab th:first-child, .metab td:first-child { text-align: left; padding-left: 0; }
+.metab tr.best td { color: var(--fire); border-top-color: var(--fire); }
+.metab tr.best td:first-child::after { content: " ← scelto"; font-size: 13px; letter-spacing: .1em; }
+.notes { display: flex; flex-direction: column; gap: 0; }
+.note { border-top: 1px solid var(--hair); padding: 16px 0; }
+.note h4 { margin: 0 0 6px; font-size: 22px; font-weight: 600; }
+.note p { margin: 0; font-size: 18px; line-height: 1.42; color: var(--cream-2); }
+
+.feats { list-style: none; margin: 40px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0 72px; }
+.feats li { position: relative; padding: 26px 0 26px 40px; border-top: 1px solid var(--hair); display: flex; flex-direction: column; gap: 8px; }
+.feats li::before { content: ""; position: absolute; left: 0; top: 36px; width: 14px; height: 14px; background: var(--fire); }
+.feats b { font-size: 30px; font-weight: 600; line-height: 1.2; }
+.feats span { font-size: 21px; line-height: 1.4; color: var(--cream-2); }
+
+.why { margin-top: 18px; border-top: 1px solid var(--fire); padding-top: 14px; }
+.why h4 { margin: 0 0 8px; font: 500 14px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--fire); }
+.why ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.why li { font-size: 17px; line-height: 1.38; color: var(--cream-2); padding-left: 18px; position: relative; }
+.why li::before { content: ""; position: absolute; left: 0; top: 9px; width: 7px; height: 7px; background: var(--fire); }
+.why li b { color: var(--cream); font-weight: 600; }
+
+.why p { margin: 0; font-size: 21px; line-height: 1.45; color: var(--cream-2); }
+.why p b { color: var(--cream); font-weight: 600; }
+.why.top { margin: 0 0 6px; border-top: none; padding-top: 0; }
+.why.top p { font-size: 20px; }
+
+.bl { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.bl li { position: relative; padding-left: 20px; font-size: 19px; line-height: 1.38; color: var(--cream-2); }
+.bl li::before { content: ""; position: absolute; left: 0; top: 10px; width: 8px; height: 8px; background: var(--fire); }
+.bl li b { color: var(--cream); font-weight: 600; }
+.bl li i { font-style: normal; font: 500 12px/1 var(--mono); letter-spacing: .1em; color: var(--fire); text-transform: uppercase; margin-left: 4px; }
+.metab.mt td { font-size: 18px; padding: 12px 0 12px 8px; }
+.metab.mt th { padding-left: 8px; }
+.metab.mt td:nth-child(2) { color: var(--fire); }
+.metab tr.hl td { color: var(--cream); }
+</style>
+</head>
+<body>
+<deck-stage width="1920" height="1080">
+
+<!-- ============================== 01 COPERTINA ============================== -->
+<section class="fire cover" data-label="Copertina">
+  <div class="num" data-anim="in">01 / 08</div>
+  <div>
+    <div class="kicker" data-anim="up">Lazio · OMI 2017–2026 · 1.518 zone, 378 Comuni</div>
+    <h1 data-anim="up" data-d="1">home tracking analyzer</h1>
+    <p class="lead" data-anim="up" data-d="2">La piattaforma che supporta la ricerca di una casa da acquistare nel Lazio: clustering del territorio, previsione del prezzo al m² a 1–5 anni con bande di confidenza, un assistente con LLM che risponde solo con i dati del progetto</p>
+  </div>
+  <div class="cover-foot" data-anim="in" data-d="3"><span>Documentazione tecnica</span><span>Dicembre 2026</span></div>
+</section>
+
+<!-- ============================== 02 PRODOTTO ============================== -->
+<section data-label="Prodotto">
+  <div class="chrome"><span>Il prodotto</span><span>02 / 08</span></div>
+  <div class="kicker" data-anim="up">Home Tracking Analyzer · cosa fa</div>
+  <h2 data-anim="up" data-d="1" style="text-wrap: balance">ti aiuta a decidere dove acquistare un immobile nel lazio</h2>
+  <ul class="feats">
+      <li data-anim="up" data-d="2"><b>Mappa del Lazio</b><span>1.518 zone OMI e 378 Comuni con prezzi di vendita e affitto al m², storico 2017–2026</span></li>
+      <li data-anim="up" data-d="3"><b>Rischi del territorio</b><span>pericolosità idraulica e da frana e classe sismica di ogni zona</span></li>
+      <li data-anim="up" data-d="4"><b>Infrastrutture critiche</b><span>distanza da ospedali, scuole, farmacie, supermercati, stazioni e fermate</span></li>
+      <li data-anim="up" data-d="5"><b>Profili di zona</b><span>6 cluster che raggruppano le zone simili per prezzo, rischio e servizi</span></li>
+      <li data-anim="up" data-d="6"><b>Previsione del prezzo</b><span>prezzo al m² da 1 a 5 anni, con banda di confidenza all'80% e al 95%</span></li>
+      <li data-anim="up" data-d="6"><b>Assistente in linguaggio naturale</b><span>risponde alle domande con i dati del progetto, mostra i risultati sulla mappa e scarica un report PDF</span></li>
+  </ul>
+  <div class="foot"><span>Fonti: <b>OMI</b> Agenzia delle Entrate · <b>ISPRA</b> 2020/2024 · <b>Regione Lazio</b> 2025 · <b>OpenStreetMap</b> (ODbL)</span><span>Web app · webapp/</span></div>
+</section>
+
+<!-- ============================== 04 CLUSTERING ============================== -->
+<section data-label="Clustering">
+  <div class="chrome"><span>Modello 1 · Clustering delle zone OMI</span><span>03 / 08</span></div>
+  <div class="kicker" data-anim="up">1 · creazione dei cluster · K-means su tre blocchi pesati</div>
+  <h2 data-anim="up" data-d="1">raggruppare le zone secondo le fonti</h2>
+  <div class="split">
+    <div class="blocks">
+      <div class="why top" data-anim="up" data-d="2"><h4>Il clustering nel prodotto</h4>
+        <p>Oltre a navigare la mappa per analizzare i costi, il software esegue un <b>clustering con l'algoritmo K&#8209;means</b>: le feature estratte dai dataset sono raggruppate in <b>3 tipologie</b> (prezzi, rischi, servizi) e le zone con caratteristiche simili sono <b>mostrate sulla mappa con lo stesso colore</b>.</p>
+      </div>
+      <div class="block" data-anim="up" data-d="2">
+        <h3>prezzi<span>3 variabili</span></h3>
+        <p>Log prezzo di vendita residenziale, rendimento lordo (affitto × 12 / vendita), crescita annua composta 2021-S1 → 2026-S1<span class="src-line">Fonte: OMI, Agenzia delle Entrate</span></p>
+      </div>
+      <div class="block" data-anim="up" data-d="3">
+        <h3>rischi<span>7 variabili</span></h3>
+        <p>% superficie alluvione P3 e P1, frana P4 e P3; log distanza da P3 e P4; classe sismica ordinale<span class="src-line">Fonti: ISPRA 2020 e 2024 · Regione Lazio 2025</span></p>
+      </div>
+      <div class="block" data-anim="up" data-d="4">
+        <h3>servizi<span>9 variabili</span></h3>
+        <p>Log(1 + km) da ospedale, pronto soccorso, farmacia, scuola, supermercato, alimentari, stazione, fermata bus, ufficio postale<span class="src-line">Fonte: OpenStreetMap, estratto Geofabrik</span></p>
+      </div>
+      <div class="method mono" data-anim="in" data-d="5">Winsor 1–99° percentile · z-score · peso w/√n per blocco · K-means n_init = 20 · k ∈ [4, 8]</div>
+    </div>
+    <div data-anim="in" data-d="3">
+      <div class="legend" style="margin-bottom:18px"><span>I 6 cluster · 1.507 zone (11 escluse) · 2026-S1</span></div>
+      <table class="ctab">
+        <tr><th>#</th><th>Profilo</th><th>Zone</th><th>€/m²</th><th>%/anno</th></tr>
+        <tr><td>1</td><td>prezzi alti · in crescita · servizi vicini</td><td>307</td><td>2.263</td><td>+1,7</td></tr>
+        <tr><td>2</td><td>prezzi alti · in crescita · rischio alluvione</td><td>75</td><td>2.175</td><td>+1,8</td></tr>
+        <tr><td>3</td><td>prezzi medi · in calo</td><td>306</td><td>900</td><td>−1,3</td></tr>
+        <tr><td>4</td><td>prezzi medi · servizi lontani</td><td>494</td><td>875</td><td>0,0</td></tr>
+        <tr><td>5</td><td>prezzi medi · rischio frana</td><td>58</td><td>750</td><td>−0,9</td></tr>
+        <tr><td>6</td><td>prezzi bassi · in calo · sismicità alta + frana</td><td>267</td><td>435</td><td>−5,1</td></tr>
+      </table>
+      <p class="cap" style="margin-top:14px">Etichette automatiche dalla media z di ogni blocco. Cluster ordinati per €/m² mediano decrescente</p>
+    </div>
+  </div>
+  <div class="foot"><span>Esclusi dalla previsione: calcolati sui prezzi 2026, sarebbero <b>data leakage</b></span><span>scripts/cluster_territorio.py</span></div>
+</section>
+
+<!-- ============================== 05 CLUSTERING: SILHOUETTE ============================== -->
+<section data-label="Clustering · silhouette">
+  <div class="chrome"><span>Modello 1 · Clustering · scelta di k</span><span>04 / 08</span></div>
+  <div class="kicker" data-anim="up">2 · metodo della silhouette · k ∈ [4, 8]</div>
+  <h2 data-anim="up" data-d="1">quanti cluster? lo decide la silhouette</h2>
+  <div class="split2">
+    <div class="chart-v" data-anim="in" data-d="2">
+      <div class="formula" style="margin-bottom:26px">s(i) = <em>(b − a)</em> / max(a, b)<br><span style="font-size:16px;color:var(--cream-2)">a = distanza media nel proprio cluster · b = dal cluster più vicino</span></div>
+      <div class="legend"><span>Silhouette media per k</span></div>
+      <div class="bars" style="height:330px">
+        <div class="bar"><b>0,152</b><i data-anim="grow" data-d="3" style="height:76%"></i></div>
+        <div class="bar"><b>0,163</b><i data-anim="grow" data-d="3" style="height:81.5%"></i></div>
+        <div class="bar accent"><b>0,183</b><i data-anim="grow" data-d="4" style="height:91.5%"></i></div>
+        <div class="bar"><b>0,148</b><i data-anim="grow" data-d="3" style="height:74%"></i></div>
+        <div class="bar"><b>0,139</b><i data-anim="grow" data-d="3" style="height:69.5%"></i></div>
+      </div>
+      <div class="bar-x"><span>k=4</span><span>k=5</span><span>k=6</span><span>k=7</span><span>k=8</span></div>
+    </div>
+    <div data-anim="in" data-d="3">
+      <div class="legend" style="margin-bottom:14px"><span>Silhouette per cluster con k = 6</span></div>
+      <div class="hbars">
+        <div class="hrow accent"><span>Cluster 1<small>307 zone · 0% negativi</small></span><div class="htrack"><i data-anim="growx" style="width:96.3%"></i></div><b>0,289</b></div>
+        <div class="hrow"><span>Cluster 2<small>75 zone · 13,3% negativi</small></span><div class="htrack"><i data-anim="growx" style="width:58.3%"></i></div><b>0,175</b></div>
+        <div class="hrow"><span>Cluster 3<small>306 zone · 25,5% negativi</small></span><div class="htrack"><i data-anim="growx" style="width:20.7%"></i></div><b>0,062</b></div>
+        <div class="hrow"><span>Cluster 4<small>494 zone · 1,0% negativi</small></span><div class="htrack"><i data-anim="growx" style="width:63.0%"></i></div><b>0,189</b></div>
+        <div class="hrow"><span>Cluster 5<small>58 zone · 5,2% negativi</small></span><div class="htrack"><i data-anim="growx" style="width:67.7%"></i></div><b>0,203</b></div>
+        <div class="hrow"><span>Cluster 6<small>267 zone · 3,0% negativi</small></span><div class="htrack"><i data-anim="growx" style="width:61.7%"></i></div><b>0,185</b></div>
+      </div>
+      <p class="cap" style="margin-top:22px">Il 6,9% delle zone ha s(i) &lt; 0, cioè è più vicino a un altro cluster. Il cluster 1 (zone care e servite) è il più compatto; il 3 è il più sfumato</p>
+    </div>
+  </div>
+  <div class="foot"><span>Silhouette &lt; 0,25: <b>profili tipici</b>, non confini netti · calcolata su campione ≤ 3.000 punti</span><span>scripts/cluster_territorio.py</span></div>
+</section>
+
+<!-- ============================== 05 PREVISIONE: MODELLO ============================== -->
+<section data-label="Previsione · modello">
+  <div class="chrome"><span>Modello 2 · Previsione del prezzo al m²</span><span>05 / 08</span></div>
+  <div class="kicker" data-anim="up">Modello usato · scikit-learn · loss quantile + bande conformal (CQR)</div>
+  <h2 data-anim="up" data-d="1">HistGradientBoostingRegressor</h2>
+  <div class="cols3" style="grid-template-columns: 1fr 1.1fr 1.05fr">
+    <div class="col" data-anim="up" data-d="2">
+      <h3>cosa prevede</h3>
+      <div class="formula" style="font-size:20px">y = log p<em>(t+h)</em> − log p<em>(t)</em><br>h = 1 … 10 semestri</div>
+      <ul class="bl">
+        <li>La <b>variazione</b> del prezzo al m² della zona, poi riportata in €/m²</li>
+        <li>Abitazioni civili, stato normale, <b>1.197 zone</b> OMI</li>
+        <li>Gradient boosting su alberi: 300 iterazioni, lr 0,05, profondità 4</li>
+        <li>5 quantili (2,5 · 10 · 50 · 90 · 97,5%) → bande 80% e 95%</li>
+        <li>Circa <b>42.000 esempi</b> zona × semestre × orizzonte</li>
+      </ul>
+    </div>
+    <div class="col" data-anim="up" data-d="3">
+      <h3>feature in ingresso (21)</h3>
+      <ul class="bl">
+        <li><b>Orizzonte</b> h, in semestri</li>
+        <li><b>Livello:</b> log del prezzo attuale <i>OMI</i></li>
+        <li><b>Trend:</b> drift dal 2017 e drift degli ultimi 2 anni <i>OMI</i></li>
+        <li><b>Geografia:</b> provincia, fascia OMI, Roma sì/no <i>OMI</i></li>
+        <li><b>Rischi:</b> % alluvione P3 e P1, % frana P4 e P3, classe sismica <i>ISPRA · Reg. Lazio</i></li>
+        <li><b>Servizi:</b> distanza da ospedale, pronto soccorso, farmacia, scuola, supermercato, stazione, fermata bus, ufficio postale, università <i>OSM</i></li>
+      </ul>
+      <p class="cap">Escluso il cluster: calcolato sui prezzi 2026, sarebbe data leakage</p>
+    </div>
+    <div class="col" data-anim="up" data-d="4">
+      <h3>metriche ottenute</h3>
+      <table class="metab mt">
+        <tr><th>Orizzonte</th><th>MAPE</th><th>Prezzo cost.</th><th>Banda 80%</th><th>Banda 95%</th></tr>
+        <tr><td>6 mesi</td><td>3,3%</td><td>3,2%</td><td>85,7%</td><td>97,5%</td></tr>
+        <tr><td>1 anno</td><td>5,3%</td><td>6,3%</td><td>86,6%</td><td>90,1%</td></tr>
+        <tr><td>1,5 anni</td><td>6,8%</td><td>7,5%</td><td>85,9%</td><td>94,5%</td></tr>
+        <tr><td>2 anni</td><td>7,3%</td><td>8,8%</td><td>83,1%</td><td>97,0%</td></tr>
+        <tr><td>2,5 anni</td><td>7,7%</td><td>9,5%</td><td>84,5%</td><td>99,2%</td></tr>
+        <tr class="hl"><td>3 anni</td><td>8,0%</td><td>9,8%</td><td>86,8%</td><td>99,7%</td></tr>
+      </table>
+      <p class="cap">Backtest: addestrato fino al 2023-S1, verificato sui 6 semestri successivi su 1.167 zone. Banda = quota di prezzi reali dentro l'intervallo</p>
+    </div>
+  </div>
+  <div class="foot"><span>MAPE = errore percentuale assoluto medio · Prezzo cost. = baseline "prezzo dell'ultimo semestre"</span><span>pipeline/build_previsioni.py · Documentazione 6.3–6.7</span></div>
+</section>
+
+<!-- ============================== 06 PREVISIONE: VALIDAZIONE ============================== -->
+<section data-label="Previsione · validazione">
+  <div class="chrome"><span>Modello 2 · Validazione</span><span>06 / 08</span></div>
+  <div class="kicker" data-anim="up">Backtest: stima fino al 2023-S1, verifica sui 6 semestri successivi</div>
+  <h2 data-anim="up" data-d="1">meglio del prezzo costante da un anno in su</h2>
+  <div class="why top" data-anim="up" data-d="2" style="margin-top:34px;max-width:1700px"><h4>La previsione nel prodotto</h4>
+    <p>Una volta selezionato un punto sulla mappa, possiamo andare ad analizzare le <b>proiezioni del prezzo futuro</b>, calcolate tramite un modello di machine learning, <b>HistGradientBoostingRegressor</b> (gradient boosting di scikit-learn), che riceve in input le feature di prezzo, trend, geografia, rischi e servizi. È allenato su circa 42.000 esempi zona × semestre × orizzonte, con una perdita quantile per ottenere le bande di confidenza.</p>
+  </div>
+  <div class="split2">
+    <div data-anim="in" data-d="2">
+      <div class="legend"><span><i style="background:var(--fire)"></i>Modello</span><span><i style="background:var(--cream-3)"></i>Prezzo costante</span><span>MAPE %</span></div>
+      <div class="gbars">
+        <div class="gbar"><div class="vals"><b>3,3</b><span>3,2</span></div><div class="pair"><i class="m" data-anim="grow" data-d="3" style="height:33%"></i><i class="n" data-anim="grow" data-d="3" style="height:32%"></i></div></div>
+        <div class="gbar"><div class="vals"><b>5,3</b><span>6,3</span></div><div class="pair"><i class="m" data-anim="grow" data-d="3" style="height:53%"></i><i class="n" data-anim="grow" data-d="3" style="height:63%"></i></div></div>
+        <div class="gbar"><div class="vals"><b>6,8</b><span>7,5</span></div><div class="pair"><i class="m" data-anim="grow" data-d="3" style="height:68%"></i><i class="n" data-anim="grow" data-d="3" style="height:75%"></i></div></div>
+        <div class="gbar"><div class="vals"><b>7,3</b><span>8,8</span></div><div class="pair"><i class="m" data-anim="grow" data-d="4" style="height:73%"></i><i class="n" data-anim="grow" data-d="4" style="height:88%"></i></div></div>
+        <div class="gbar"><div class="vals"><b>7,7</b><span>9,5</span></div><div class="pair"><i class="m" data-anim="grow" data-d="4" style="height:77%"></i><i class="n" data-anim="grow" data-d="4" style="height:95%"></i></div></div>
+        <div class="gbar"><div class="vals"><b>8,0</b><span>9,8</span></div><div class="pair"><i class="m" data-anim="grow" data-d="4" style="height:80%"></i><i class="n" data-anim="grow" data-d="4" style="height:98%"></i></div></div>
+      </div>
+      <div class="bar-x" style="gap:34px;padding-left:27px"><span>6 mesi</span><span>1 anno</span><span>1,5</span><span>2</span><span>2,5</span><span>3 anni</span></div>
+      <p class="cap" style="margin-top:20px">Copertura della banda 80%: 83–87% su ogni orizzonte, 1.167 zone. Oltre 3 anni nessun dato per verificare</p>
+    </div>
+    <div data-anim="in" data-d="3">
+      <div class="legend"><span>Quanto peggiora l'errore se si mescola un blocco</span></div>
+      <div class="hbars">
+        <div class="hrow accent"><span>Geografia<small>provincia, fascia, Roma</small></span><div class="htrack"><i data-anim="growx" data-d="4" style="width:100%"></i></div><b>+38,5%</b></div>
+        <div class="hrow"><span>Orizzonte h</span><div class="htrack"><i data-anim="growx" data-d="4" style="width:23.4%"></i></div><b>+9,0%</b></div>
+        <div class="hrow"><span>Trend<small>drift, drift4</small></span><div class="htrack"><i data-anim="growx" data-d="5" style="width:3.1%"></i></div><b>+1,2%</b></div>
+        <div class="hrow"><span>Servizi<small>9 distanze · OSM</small></span><div class="htrack"></div><b>0,0%</b></div>
+        <div class="hrow"><span>Rischi<small>ISPRA · Regione Lazio</small></span><div class="htrack"></div><b>−0,2%</b></div>
+        <div class="hrow"><span>Livello del prezzo</span><div class="htrack"></div><b>−1,0%</b></div>
+      </div>
+      <p class="cap" style="margin-top:24px">Permutation importance a blocchi su 24.682 esempi di verifica. Rischi e servizi spiegano il livello dei prezzi, non la loro variazione futura</p>
+    </div>
+  </div>
+  <div class="foot"><span>Prezzo costante = prezzo dell'ultimo semestre · MAPE = errore percentuale assoluto medio</span><span>Documentazione, sezioni 6.7–6.8</span></div>
+</section>
+
+<!-- ============================== 07 ASSISTENTE ============================== -->
+<section data-label="Assistente LLM">
+  <div class="chrome"><span>Modello 3 · Assistente con LLM</span><span>07 / 08</span></div>
+  <div class="kicker" data-anim="up">Tool calling · API compatibile OpenAI</div>
+  <h2 data-anim="up" data-d="1">l'llm non risponde a memoria: chiama i dati</h2>
+  <div class="flow">
+    <div class="node" data-anim="up" data-d="2"><h3>chat</h3><p>Pulsante sulla mappa; invia la conversazione e applica le azioni sulla mappa</p><span class="mono">webapp/chat.js</span></div>
+    <div class="arrow" data-anim="in" data-d="2">→</div>
+    <div class="node" data-anim="up" data-d="3"><h3>server</h3><p>POST /api/chat; aggiunge il prompt di sistema; la chiave resta sul server</p><span class="mono">server/app.py</span></div>
+    <div class="arrow" data-anim="in" data-d="3">⇄</div>
+    <div class="node hot" data-anim="up" data-d="4"><h3>llm</h3><p>DeepSeek (deepseek-chat) o modello locale (Qwen2.5 7B via Ollama); al massimo 8 passi, circa 16.000 token per domanda</p><span class="mono">server/llm.py</span></div>
+    <div class="arrow" data-anim="in" data-d="4">⇄</div>
+    <div class="node" data-anim="up" data-d="5"><h3>13 tool</h3><p>Leggono i dati e restituiscono JSON compatto, massimo 14.000 caratteri</p><span class="mono">server/tools.py</span></div>
+  </div>
+  <div class="tools" data-anim="in" data-d="5">
+    <div>
+      <div class="trow"><code>prezzi_comune · storico_prezzi</code><em>OMI</em></div>
+      <div class="trow"><code>classifica_prezzi · trova_comune</code><em>OMI · OSM</em></div>
+      <div class="trow"><code>rischi_comune · classifica_rischio</code><em>ISPRA · Reg. Lazio</em></div>
+    </div>
+    <div>
+      <div class="trow"><code>servizi_comune · servizi_vicini</code><em>OSM</em></div>
+      <div class="trow"><code>cerca_comuni</code><em>Tutte le fonti</em></div>
+      <div class="trow"><code>cluster</code><em>Modello 1</em></div>
+    </div>
+    <div>
+      <div class="trow"><code>previsione_prezzi</code><em>Modello 2</em></div>
+      <div class="trow"><code>classifica_previsioni</code><em>Modello 2</em></div>
+      <div class="trow"><code>mostra_sulla_mappa</code><em>Azioni</em></div>
+    </div>
+  </div>
+  <div class="foot"><span>Regole: ogni numero da un tool · fonte citata (es. "OMI 2026 S1") · previsioni sempre con la banda 80% · log in <b>logs/assistente.jsonl</b></span><span>Documentazione, sezione 8</span></div>
+</section>
+
+<!-- ============================== 08 CHIUSURA ============================== -->
+<section class="fire close" data-label="Chiusura">
+  <div class="num" data-anim="in">08 / 08</div>
+  <div>
+    <div class="rule" data-anim="in" style="margin-bottom:28px"></div>
+    <div class="display" data-anim="up" data-d="1">le zone seguono la loro provincia</div>
+  </div>
+  <div class="lim" data-anim="up" data-d="2">
+    <p><b>Quotazioni, non transazioni</b>Gli intervalli OMI cambiano di rado: il 53% delle variazioni semestrali è zero</p>
+    <p><b>Affidabilità fino a 3 anni</b>Con 19 semestri di storia gli orizzonti a 4 e 5 anni non sono verificabili</p>
+    <p><b>Territorio statico</b>Rischi e servizi sono una fotografia: descrivono le zone, non ne prevedono la dinamica</p>
+  </div>
+</section>
+
+</deck-stage>
+<script>
+/**
+ * <deck-stage> — reusable web component for HTML decks.
+ *
+ * Handles:
+ *  (a) speaker notes — reads <script type="application/json" id="speaker-notes">
+ *      and posts {slideIndexChanged: N} to the parent window on nav.
+ *  (b) keyboard navigation — ←/→, PgUp/PgDn, Space, Home/End, number keys.
+ *  (c) press R to reset to slide 0 (with a tasteful keyboard hint).
+ *  (d) bottom-center overlay showing slide count + hints, fades out on idle.
+ *  (e) auto-scaling — inner canvas is a fixed design size (default 1920×1080)
+ *      scaled with `transform: scale()` to fit the viewport, letterboxed.
+ *      Set the `noscale` attribute to render at authored size (1:1) — the
+ *      PPTX exporter sets this so its DOM capture sees unscaled geometry.
+ *  (f) print — `@media print` lays every slide out as its own page at the
+ *      design size, so the browser's Print → Save as PDF produces a clean
+ *      one-page-per-slide PDF with no extra setup.
+ *
+ * Slides are HIDDEN, not unmounted. Non-active slides stay in the DOM with
+ * `visibility: hidden` + `opacity: 0`, so their state (videos, iframes,
+ * form inputs, React trees) is preserved across navigation.
+ *
+ * Lifecycle event — the component dispatches a `slidechange` CustomEvent on
+ * itself whenever the active slide changes (including the initial mount).
+ * The event bubbles and composes out of shadow DOM, so you can listen on
+ * the <deck-stage> element or on document:
+ *
+ *   document.querySelector('deck-stage').addEventListener('slidechange', (e) => {
+ *     e.detail.index         // new 0-based index
+ *     e.detail.previousIndex // previous index, or -1 on init
+ *     e.detail.total         // total slide count
+ *     e.detail.slide         // the new active slide element
+ *     e.detail.previousSlide // the prior slide element, or null on init
+ *     e.detail.reason        // 'init' | 'keyboard' | 'click' | 'tap' | 'api'
+ *   });
+ *
+ * Persistence: none at the deck level. The host app keeps the current slide
+ * in its own URL (?slide=) and re-delivers it via location.hash on load, so a
+ * bare load with no hash always starts at slide 1.
+ *
+ * Usage:
+ *   <deck-stage width="1920" height="1080">
+ *     <section data-label="Title">...</section>
+ *     <section data-label="Agenda">...</section>
+ *   </deck-stage>
+ *
+ * Slides are the direct element children of <deck-stage>. Each slide is
+ * automatically tagged with:
+ *   - data-screen-label="NN Label"   (1-indexed, for comment flow)
+ *   - data-om-validate="no_overflowing_text,no_overlapping_text,slide_sized_text"
+ */
+
+(() => {
+  const DESIGN_W_DEFAULT = 1920;
+  const DESIGN_H_DEFAULT = 1080;
+  const OVERLAY_HIDE_MS = 1800;
+  const VALIDATE_ATTR = 'no_overflowing_text,no_overlapping_text,slide_sized_text';
+
+  const pad2 = (n) => String(n).padStart(2, '0');
+
+  const stylesheet = `
+    :host {
+      position: fixed;
+      inset: 0;
+      display: block;
+      background: #000;
+      color: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
+      overflow: hidden;
+    }
+
+    .stage {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .canvas {
+      position: relative;
+      transform-origin: center center;
+      flex-shrink: 0;
+      background: #fff;
+      will-change: transform;
+    }
+
+    /* Slides live in light DOM (via <slot>) so authored CSS still applies.
+       We absolutely position each slotted child to stack them. */
+    ::slotted(*) {
+      position: absolute !important;
+      inset: 0 !important;
+      width: 100% !important;
+      height: 100% !important;
+      box-sizing: border-box !important;
+      overflow: hidden;
+      opacity: 0;
+      pointer-events: none;
+      visibility: hidden;
+    }
+    ::slotted([data-deck-active]) {
+      opacity: 1;
+      pointer-events: auto;
+      visibility: visible;
+    }
+
+    /* Tap zones for mobile — back/forward thirds like Stories.
+       Transparent, no visible UI, don't block the overlay. */
+    .tapzones {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      z-index: 2147482000;
+      pointer-events: none;
+    }
+    .tapzone {
+      flex: 1;
+      pointer-events: auto;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Only activate tap zones on coarse pointers (touch devices). */
+    @media (hover: hover) and (pointer: fine) {
+      .tapzones { display: none; }
+    }
+
+    .overlay {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      transform: translate(-50%, 6px) scale(0.92);
+      filter: blur(6px);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      background: #000;
+      color: #fff;
+      border-radius: 999px;
+      font-size: 12px;
+      font-feature-settings: "tnum" 1;
+      letter-spacing: 0.01em;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 260ms ease, transform 260ms cubic-bezier(.2,.8,.2,1), filter 260ms ease;
+      transform-origin: center bottom;
+      z-index: 2147483000;
+      user-select: none;
+    }
+    .overlay[data-visible] {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translate(-50%, 0) scale(1);
+      filter: blur(0);
+    }
+
+    .btn {
+      appearance: none;
+      -webkit-appearance: none;
+      background: transparent;
+      border: 0;
+      margin: 0;
+      padding: 0;
+      color: inherit;
+      font: inherit;
+      cursor: default;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 28px;
+      min-width: 28px;
+      border-radius: 999px;
+      color: rgba(255,255,255,0.72);
+      transition: background 140ms ease, color 140ms ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn:hover { background: rgba(255,255,255,0.12); color: #fff; }
+    .btn:active { background: rgba(255,255,255,0.18); }
+    .btn:focus { outline: none; }
+    .btn:focus-visible { outline: none; }
+    .btn::-moz-focus-inner { border: 0; }
+    .btn svg { width: 14px; height: 14px; display: block; }
+    .btn.reset {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      padding: 0 10px 0 12px;
+      gap: 6px;
+      color: rgba(255,255,255,0.72);
+    }
+    .btn.reset .kbd {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 10px;
+      line-height: 1;
+      color: rgba(255,255,255,0.88);
+      background: rgba(255,255,255,0.12);
+      border-radius: 4px;
+    }
+
+    .count {
+      font-variant-numeric: tabular-nums;
+      color: #fff;
+      font-weight: 500;
+      padding: 0 8px;
+      min-width: 42px;
+      text-align: center;
+      font-size: 12px;
+    }
+    .count .sep { color: rgba(255,255,255,0.45); margin: 0 3px; font-weight: 400; }
+    .count .total { color: rgba(255,255,255,0.55); }
+
+    .divider {
+      width: 1px;
+      height: 14px;
+      background: rgba(255,255,255,0.18);
+      margin: 0 2px;
+    }
+
+    /* ── Print: one page per slide, no chrome ────────────────────────────
+       The screen layout stacks every slide at inset:0 inside a scaled
+       canvas; for print we want them in document flow at the authored
+       design size so the browser paginates one slide per sheet. The
+       @page size is set from the width/height attributes via the inline
+       <style id="deck-stage-print-page"> that connectedCallback injects
+       into <head> (the @page at-rule has no effect inside shadow DOM). */
+    @media print {
+      :host {
+        position: static;
+        inset: auto;
+        background: none;
+        overflow: visible;
+        color: inherit;
+      }
+      .stage { position: static; display: block; }
+      .canvas {
+        transform: none !important;
+        width: auto !important;
+        height: auto !important;
+        background: none;
+        will-change: auto;
+      }
+      ::slotted(*) {
+        position: relative !important;
+        inset: auto !important;
+        width: var(--deck-design-w) !important;
+        height: var(--deck-design-h) !important;
+        box-sizing: border-box !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+        pointer-events: auto;
+        break-after: page;
+        page-break-after: always;
+        break-inside: avoid;
+        overflow: hidden;
+      }
+      ::slotted(*:last-child) {
+        break-after: auto;
+        page-break-after: auto;
+      }
+      .overlay, .tapzones { display: none !important; }
+    }
+  `;
+
+  class DeckStage extends HTMLElement {
+    static get observedAttributes() { return ['width', 'height', 'noscale']; }
+
+    constructor() {
+      super();
+      this._root = this.attachShadow({ mode: 'open' });
+      this._index = 0;
+      this._slides = [];
+      this._notes = [];
+      this._hideTimer = null;
+      this._mouseIdleTimer = null;
+
+      this._onKey = this._onKey.bind(this);
+      this._onResize = this._onResize.bind(this);
+      this._onSlotChange = this._onSlotChange.bind(this);
+      this._onMouseMove = this._onMouseMove.bind(this);
+      this._onTapBack = this._onTapBack.bind(this);
+      this._onTapForward = this._onTapForward.bind(this);
+    }
+
+    get designWidth() {
+      return parseInt(this.getAttribute('width'), 10) || DESIGN_W_DEFAULT;
+    }
+    get designHeight() {
+      return parseInt(this.getAttribute('height'), 10) || DESIGN_H_DEFAULT;
+    }
+
+    connectedCallback() {
+      this._render();
+      this._loadNotes();
+      this._syncPrintPageRule();
+      window.addEventListener('keydown', this._onKey);
+      window.addEventListener('resize', this._onResize);
+      window.addEventListener('mousemove', this._onMouseMove, { passive: true });
+      // Initial collection + layout happens via slotchange, which fires on mount.
+    }
+
+    disconnectedCallback() {
+      window.removeEventListener('keydown', this._onKey);
+      window.removeEventListener('resize', this._onResize);
+      window.removeEventListener('mousemove', this._onMouseMove);
+      if (this._hideTimer) clearTimeout(this._hideTimer);
+      if (this._mouseIdleTimer) clearTimeout(this._mouseIdleTimer);
+    }
+
+    attributeChangedCallback() {
+      if (this._canvas) {
+        this._canvas.style.width = this.designWidth + 'px';
+        this._canvas.style.height = this.designHeight + 'px';
+        this._canvas.style.setProperty('--deck-design-w', this.designWidth + 'px');
+        this._canvas.style.setProperty('--deck-design-h', this.designHeight + 'px');
+        this._fit();
+        this._syncPrintPageRule();
+      }
+    }
+
+    _render() {
+      const style = document.createElement('style');
+      style.textContent = stylesheet;
+
+      const stage = document.createElement('div');
+      stage.className = 'stage';
+
+      const canvas = document.createElement('div');
+      canvas.className = 'canvas';
+      canvas.style.width = this.designWidth + 'px';
+      canvas.style.height = this.designHeight + 'px';
+      canvas.style.setProperty('--deck-design-w', this.designWidth + 'px');
+      canvas.style.setProperty('--deck-design-h', this.designHeight + 'px');
+
+      const slot = document.createElement('slot');
+      slot.addEventListener('slotchange', this._onSlotChange);
+      canvas.appendChild(slot);
+      stage.appendChild(canvas);
+
+      // Tap zones (mobile): left third = back, right third = forward.
+      const tapzones = document.createElement('div');
+      tapzones.className = 'tapzones export-hidden';
+      tapzones.setAttribute('aria-hidden', 'true');
+      tapzones.setAttribute('data-noncommentable', '');
+      const tzBack = document.createElement('div');
+      tzBack.className = 'tapzone tapzone--back';
+      const tzMid = document.createElement('div');
+      tzMid.className = 'tapzone tapzone--mid';
+      tzMid.style.pointerEvents = 'none';
+      const tzFwd = document.createElement('div');
+      tzFwd.className = 'tapzone tapzone--fwd';
+      tzBack.addEventListener('click', this._onTapBack);
+      tzFwd.addEventListener('click', this._onTapForward);
+      tapzones.append(tzBack, tzMid, tzFwd);
+
+      // Overlay: compact, solid black, with clickable controls.
+      const overlay = document.createElement('div');
+      overlay.className = 'overlay export-hidden';
+      overlay.setAttribute('role', 'toolbar');
+      overlay.setAttribute('aria-label', 'Deck controls');
+      overlay.setAttribute('data-noncommentable', '');
+      overlay.innerHTML = `
+        <button class="btn prev" type="button" aria-label="Previous slide" title="Previous (←)">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>
+        </button>
+        <span class="count" aria-live="polite"><span class="current">1</span><span class="sep">/</span><span class="total">1</span></span>
+        <button class="btn next" type="button" aria-label="Next slide" title="Next (→)">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>
+        </button>
+        <span class="divider"></span>
+        <button class="btn reset" type="button" aria-label="Reset to first slide" title="Reset (R)">Reset<span class="kbd">R</span></button>
+      `;
+
+      overlay.querySelector('.prev').addEventListener('click', () => this._go(this._index - 1, 'click'));
+      overlay.querySelector('.next').addEventListener('click', () => this._go(this._index + 1, 'click'));
+      overlay.querySelector('.reset').addEventListener('click', () => this._go(0, 'click'));
+
+      this._root.append(style, stage, tapzones, overlay);
+      this._canvas = canvas;
+      this._slot = slot;
+      this._overlay = overlay;
+      this._countEl = overlay.querySelector('.current');
+      this._totalEl = overlay.querySelector('.total');
+    }
+
+    /** @page must live in the document stylesheet — it's a no-op inside
+     *  shadow DOM. Inject/update a single <head> style tag so the print
+     *  sheet matches the design size and Save-as-PDF yields one slide per
+     *  page with no margins. */
+    _syncPrintPageRule() {
+      const id = 'deck-stage-print-page';
+      let tag = document.getElementById(id);
+      if (!tag) {
+        tag = document.createElement('style');
+        tag.id = id;
+        document.head.appendChild(tag);
+      }
+      tag.textContent =
+        '@page { size: ' + this.designWidth + 'px ' + this.designHeight + 'px; margin: 0; } ' +
+        '@media print { html, body { margin: 0 !important; padding: 0 !important; background: none !important; overflow: visible !important; height: auto !important; } ' +
+        '* { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }';
+    }
+
+    _onSlotChange() {
+      this._collectSlides();
+      this._restoreIndex();
+      this._applyIndex({ showOverlay: false, broadcast: true, reason: 'init' });
+      this._fit();
+    }
+
+    _collectSlides() {
+      const assigned = this._slot.assignedElements({ flatten: true });
+      this._slides = assigned.filter((el) => {
+        // Skip template/style/script nodes even if someone slots them.
+        const tag = el.tagName;
+        return tag !== 'TEMPLATE' && tag !== 'SCRIPT' && tag !== 'STYLE';
+      });
+
+      this._slides.forEach((slide, i) => {
+        const n = i + 1;
+        // Determine a label for comment flow: prefer explicit data-label,
+        // then an existing data-screen-label, then first heading, else "Slide".
+        let label = slide.getAttribute('data-label');
+        if (!label) {
+          const existing = slide.getAttribute('data-screen-label');
+          if (existing) {
+            // Strip any leading number the author may have included.
+            label = existing.replace(/^\s*\d+\s*/, '').trim() || existing;
+          }
+        }
+        if (!label) {
+          const h = slide.querySelector('h1, h2, h3, [data-title]');
+          if (h) label = (h.textContent || '').trim().slice(0, 40);
+        }
+        if (!label) label = 'Slide';
+        slide.setAttribute('data-screen-label', `${pad2(n)} ${label}`);
+
+        // Validation attribute for comment flow / auto-checks.
+        if (!slide.hasAttribute('data-om-validate')) {
+          slide.setAttribute('data-om-validate', VALIDATE_ATTR);
+        }
+
+        slide.setAttribute('data-deck-slide', String(i));
+      });
+
+      if (this._totalEl) this._totalEl.textContent = String(this._slides.length || 1);
+      if (this._index >= this._slides.length) this._index = Math.max(0, this._slides.length - 1);
+    }
+
+    _loadNotes() {
+      const tag = document.getElementById('speaker-notes');
+      if (!tag) { this._notes = []; return; }
+      try {
+        const parsed = JSON.parse(tag.textContent || '[]');
+        if (Array.isArray(parsed)) this._notes = parsed;
+      } catch (e) {
+        console.warn('[deck-stage] Failed to parse #speaker-notes JSON:', e);
+        this._notes = [];
+      }
+    }
+
+    _restoreIndex() {
+      // The host's ?slide= param is delivered as a #<int> hash (1-indexed) on
+      // the iframe src. No hash → slide 1; the deck itself keeps no position
+      // state across loads.
+      const h = (location.hash || '').match(/^#(\d+)$/);
+      if (h) {
+        const n = parseInt(h[1], 10) - 1;
+        if (n >= 0 && n < this._slides.length) this._index = n;
+      }
+    }
+
+    _applyIndex({ showOverlay = true, broadcast = true, reason = 'init' } = {}) {
+      if (!this._slides.length) return;
+      const prev = this._prevIndex == null ? -1 : this._prevIndex;
+      const curr = this._index;
+      // Keep the iframe's own hash in sync so an in-iframe location.reload()
+      // (reload banner path in viewer-handle.ts) lands on the current slide,
+      // not the stale deep-link hash from initial load.
+      try { history.replaceState(null, '', '#' + (curr + 1)); } catch (e) {}
+      this._slides.forEach((s, i) => {
+        if (i === curr) s.setAttribute('data-deck-active', '');
+        else s.removeAttribute('data-deck-active');
+      });
+      if (this._countEl) this._countEl.textContent = String(curr + 1);
+
+      if (broadcast) {
+        // (1) Legacy: host-window postMessage for speaker-notes renderers.
+        try { window.postMessage({ slideIndexChanged: curr }, '*'); } catch (e) {}
+
+        // (2) In-page CustomEvent on the <deck-stage> element itself.
+        //     Bubbles and composes out of shadow DOM so slide code can listen:
+        //       document.querySelector('deck-stage').addEventListener('slidechange', e => {
+        //         e.detail.index, e.detail.previousIndex, e.detail.total, e.detail.slide, e.detail.reason
+        //       });
+        const detail = {
+          index: curr,
+          previousIndex: prev,
+          total: this._slides.length,
+          slide: this._slides[curr] || null,
+          previousSlide: prev >= 0 ? (this._slides[prev] || null) : null,
+          reason: reason, // 'init' | 'keyboard' | 'click' | 'tap' | 'api'
+        };
+        this.dispatchEvent(new CustomEvent('slidechange', {
+          detail,
+          bubbles: true,
+          composed: true,
+        }));
+      }
+
+      this._prevIndex = curr;
+      if (showOverlay) this._flashOverlay();
+    }
+
+    _flashOverlay() {
+      if (!this._overlay) return;
+      this._overlay.setAttribute('data-visible', '');
+      if (this._hideTimer) clearTimeout(this._hideTimer);
+      this._hideTimer = setTimeout(() => {
+        this._overlay.removeAttribute('data-visible');
+      }, OVERLAY_HIDE_MS);
+    }
+
+    _fit() {
+      if (!this._canvas) return;
+      // PPTX export sets noscale so the DOM capture sees authored-size
+      // geometry — the scaled canvas is in shadow DOM, so the exporter's
+      // resetTransformSelector can't reach .canvas.style.transform directly.
+      if (this.hasAttribute('noscale')) {
+        this._canvas.style.transform = 'none';
+        return;
+      }
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const s = Math.min(vw / this.designWidth, vh / this.designHeight);
+      this._canvas.style.transform = `scale(${s})`;
+    }
+
+    _onResize() { this._fit(); }
+
+    _onMouseMove() {
+      // Keep overlay visible while mouse moves; hide after idle.
+      this._flashOverlay();
+    }
+
+    _onTapBack(e) {
+      e.preventDefault();
+      this._go(this._index - 1, 'tap');
+    }
+
+    _onTapForward(e) {
+      e.preventDefault();
+      this._go(this._index + 1, 'tap');
+    }
+
+    _onKey(e) {
+      // Ignore when the user is typing.
+      const t = e.target;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+      const key = e.key;
+      let handled = true;
+
+      if (key === 'ArrowRight' || key === 'PageDown' || key === ' ' || key === 'Spacebar') {
+        this._go(this._index + 1, 'keyboard');
+      } else if (key === 'ArrowLeft' || key === 'PageUp') {
+        this._go(this._index - 1, 'keyboard');
+      } else if (key === 'Home') {
+        this._go(0, 'keyboard');
+      } else if (key === 'End') {
+        this._go(this._slides.length - 1, 'keyboard');
+      } else if (key === 'r' || key === 'R') {
+        this._go(0, 'keyboard');
+      } else if (/^[0-9]$/.test(key)) {
+        // 1..9 jump to that slide; 0 jumps to 10.
+        const n = key === '0' ? 9 : parseInt(key, 10) - 1;
+        if (n < this._slides.length) this._go(n, 'keyboard');
+      } else {
+        handled = false;
+      }
+
+      if (handled) {
+        e.preventDefault();
+        this._flashOverlay();
+      }
+    }
+
+    _go(i, reason = 'api') {
+      if (!this._slides.length) return;
+      const clamped = Math.max(0, Math.min(this._slides.length - 1, i));
+      if (clamped === this._index) {
+        this._flashOverlay();
+        return;
+      }
+      this._index = clamped;
+      this._applyIndex({ showOverlay: true, broadcast: true, reason });
+    }
+
+    // Public API ------------------------------------------------------------
+
+    /** Current slide index (0-based). */
+    get index() { return this._index; }
+    /** Total slide count. */
+    get length() { return this._slides.length; }
+    /** Programmatically navigate. */
+    goTo(i) { this._go(i, 'api'); }
+    next() { this._go(this._index + 1, 'api'); }
+    prev() { this._go(this._index - 1, 'api'); }
+    reset() { this._go(0, 'api'); }
+  }
+
+  if (!customElements.get('deck-stage')) {
+    customElements.define('deck-stage', DeckStage);
+  }
+})();
+
+</script>
+</body>
+</html>
