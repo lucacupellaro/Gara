@@ -236,7 +236,8 @@ table.src td.ver { font: 500 14px/1.5 var(--mono); letter-spacing: .08em; text-t
 .metab.mt th { padding-left: 8px; }
 .metab.mt td:nth-child(2) { color: var(--fire); }
 .metab tr.hl td { color: var(--cream); }
-
+.close .lim.lim4 { grid-template-columns: repeat(4, 1fr); gap: 40px; }
+.close .lim.lim4 p { font-size: 21px; }
 /* === 09 KPI · 10 COSTI ==================================================== */
 .kpi-why { max-width: 1500px; margin-top: 26px; }
 .stats .stat .tag { align-self: flex-start; }
@@ -409,55 +410,20 @@ table.src td.ver { font: 500 14px/1.5 var(--mono); letter-spacing: .08em; text-t
   <div class="foot"><span>MAPE = errore percentuale assoluto medio · Prezzo cost. = baseline "prezzo dell'ultimo semestre"</span><span>pipeline/build_previsioni.py · Documentazione 6.3–6.7</span></div>
 </section>
 
-<!-- ============================== 06 PREVISIONE: VALIDAZIONE ============================== -->
-<section data-label="Previsione · validazione">
-  <div class="chrome"><span>Modello 2 · Validazione</span><span>06 / 10</span></div>
-  <div class="kicker" data-anim="up">Backtest: stima fino al 2023-S1, verifica sui 6 semestri successivi</div>
-  <h2 data-anim="up" data-d="1">meglio del prezzo costante da un anno in su</h2>
-  <div class="why top" data-anim="up" data-d="2" style="margin-top:34px;max-width:1700px"><h4>La previsione nel prodotto</h4>
-    <p>Una volta selezionato un punto sulla mappa, possiamo andare ad analizzare le <b>proiezioni del prezzo futuro</b>, calcolate tramite un modello di machine learning, <b>HistGradientBoostingRegressor</b> (gradient boosting di scikit-learn), che riceve in input le feature di prezzo, trend, geografia, rischi e servizi. È allenato su circa 42.000 esempi zona × semestre × orizzonte, con una perdita quantile per ottenere le bande di confidenza.</p>
-  </div>
-  <div class="split2">
-    <div data-anim="in" data-d="2">
-      <div class="legend"><span><i style="background:var(--fire)"></i>Modello</span><span><i style="background:var(--cream-3)"></i>Prezzo costante</span><span>MAPE %</span></div>
-      <div class="gbars">
-        <div class="gbar"><div class="vals"><b>3,3</b><span>3,2</span></div><div class="pair"><i class="m" data-anim="grow" data-d="3" style="height:33%"></i><i class="n" data-anim="grow" data-d="3" style="height:32%"></i></div></div>
-        <div class="gbar"><div class="vals"><b>5,3</b><span>6,3</span></div><div class="pair"><i class="m" data-anim="grow" data-d="3" style="height:53%"></i><i class="n" data-anim="grow" data-d="3" style="height:63%"></i></div></div>
-        <div class="gbar"><div class="vals"><b>6,8</b><span>7,5</span></div><div class="pair"><i class="m" data-anim="grow" data-d="3" style="height:68%"></i><i class="n" data-anim="grow" data-d="3" style="height:75%"></i></div></div>
-        <div class="gbar"><div class="vals"><b>7,3</b><span>8,8</span></div><div class="pair"><i class="m" data-anim="grow" data-d="4" style="height:73%"></i><i class="n" data-anim="grow" data-d="4" style="height:88%"></i></div></div>
-        <div class="gbar"><div class="vals"><b>7,7</b><span>9,5</span></div><div class="pair"><i class="m" data-anim="grow" data-d="4" style="height:77%"></i><i class="n" data-anim="grow" data-d="4" style="height:95%"></i></div></div>
-        <div class="gbar"><div class="vals"><b>8,0</b><span>9,8</span></div><div class="pair"><i class="m" data-anim="grow" data-d="4" style="height:80%"></i><i class="n" data-anim="grow" data-d="4" style="height:98%"></i></div></div>
-      </div>
-      <div class="bar-x" style="gap:34px;padding-left:27px"><span>6 mesi</span><span>1 anno</span><span>1,5</span><span>2</span><span>2,5</span><span>3 anni</span></div>
-      <p class="cap" style="margin-top:20px">Copertura della banda 80%: 83–87% su ogni orizzonte, 1.167 zone. Oltre 3 anni nessun dato per verificare</p>
-    </div>
-    <div data-anim="in" data-d="3">
-      <div class="legend"><span>Quanto peggiora l'errore se si mescola un blocco</span></div>
-      <div class="hbars">
-        <div class="hrow accent"><span>Geografia<small>provincia, fascia, Roma</small></span><div class="htrack"><i data-anim="growx" data-d="4" style="width:100%"></i></div><b>+38,5%</b></div>
-        <div class="hrow"><span>Orizzonte h</span><div class="htrack"><i data-anim="growx" data-d="4" style="width:23.4%"></i></div><b>+9,0%</b></div>
-        <div class="hrow"><span>Trend<small>drift, drift4</small></span><div class="htrack"><i data-anim="growx" data-d="5" style="width:3.1%"></i></div><b>+1,2%</b></div>
-        <div class="hrow"><span>Servizi<small>9 distanze · OSM</small></span><div class="htrack"></div><b>0,0%</b></div>
-        <div class="hrow"><span>Rischi<small>ISPRA · Regione Lazio</small></span><div class="htrack"></div><b>−0,2%</b></div>
-        <div class="hrow"><span>Livello del prezzo</span><div class="htrack"></div><b>−1,0%</b></div>
-      </div>
-      <p class="cap" style="margin-top:24px">Permutation importance a blocchi su 24.682 esempi di verifica. Rischi e servizi spiegano il livello dei prezzi, non la loro variazione futura</p>
-    </div>
-  </div>
-  <div class="foot"><span>Prezzo costante = prezzo dell'ultimo semestre · MAPE = errore percentuale assoluto medio</span><span>Documentazione, sezioni 6.7–6.8</span></div>
-</section>
-
 <!-- ============================== 07 ASSISTENTE ============================== -->
 <section data-label="Assistente LLM">
-  <div class="chrome"><span>Modello 3 · Assistente con LLM</span><span>07 / 10</span></div>
+  <div class="chrome"><span>Modello 3 · Assistente con LLM</span><span>06 / 10</span></div>
   <div class="kicker" data-anim="up">Tool calling · API compatibile OpenAI</div>
   <h2 data-anim="up" data-d="1">l'llm non risponde a memoria: chiama i dati</h2>
+  <div class="why top" data-anim="up" data-d="2" style="margin-top:30px;max-width:1720px"><h4>L'agente nel prodotto</h4>
+    <p>Un agente basato su <b>DeepSeek V4.1 Flash</b>, collegato via API (OpenRouter), guida l'utente in chat verso la scelta migliore per lui: interroga i dati del progetto e usa il <b>clustering</b> e la <b>predizione del prezzo</b> per indicare le zone più adatte. Il modello è un Mixture of Experts da <b>circa 552 miliardi di parametri totali</b>, di cui solo <b>circa 16 miliardi attivi</b> per token. Al termine, l'agente crea un <b>report PDF della chat</b> con l'utente, con le ricerche fatte e le <b>scelte migliori per lui</b>.</p>
+  </div>
   <div class="flow">
     <div class="node" data-anim="up" data-d="2"><h3>chat</h3><p>Pulsante sulla mappa; invia la conversazione e applica le azioni sulla mappa</p><span class="mono">webapp/chat.js</span></div>
     <div class="arrow" data-anim="in" data-d="2">→</div>
     <div class="node" data-anim="up" data-d="3"><h3>server</h3><p>POST /api/chat; aggiunge il prompt di sistema; la chiave resta sul server</p><span class="mono">server/app.py</span></div>
     <div class="arrow" data-anim="in" data-d="3">⇄</div>
-    <div class="node hot" data-anim="up" data-d="4"><h3>llm</h3><p>DeepSeek (deepseek-flash) o modello locale (Qwen2.5 7B via Ollama); al massimo 8 passi, circa 15.000 token per domanda</p><span class="mono">server/llm.py</span></div>
+    <div class="node hot" data-anim="up" data-d="4"><h3>llm</h3><p>DeepSeek V4.1 Flash via OpenRouter (MoE, ~552 mld parametri, ~16 mld attivi); al massimo 8 passi, circa 15.000 token per domanda</p><span class="mono">server/llm.py</span></div>
     <div class="arrow" data-anim="in" data-d="4">⇄</div>
     <div class="node" data-anim="up" data-d="5"><h3>13 tool</h3><p>Leggono i dati e restituiscono JSON compatto, massimo 14.000 caratteri</p><span class="mono">server/tools.py</span></div>
   </div>
@@ -482,22 +448,25 @@ table.src td.ver { font: 500 14px/1.5 var(--mono); letter-spacing: .08em; text-t
 </section>
 
 <!-- ============================== 08 CHIUSURA ============================== -->
-<section class="fire close" data-label="Chiusura">
-  <div class="num" data-anim="in">08 / 10</div>
+<section class="fire close" data-label="Report">
+  <div class="num" data-anim="in">07 / 10</div>
   <div>
     <div class="rule" data-anim="in" style="margin-bottom:28px"></div>
-    <div class="display" data-anim="up" data-d="1">le zone seguono la loro provincia</div>
+    <div class="display" data-anim="up" data-d="1">la chat diventa un report pdf</div>
+    <p class="lead" data-anim="up" data-d="2" style="color:var(--on-fire-2);max-width:1400px;margin-top:64px">Con il pulsante <b style="color:var(--ink)">Report</b> l'utente scarica il riepilogo della conversazione con l'agente: cosa ha chiesto, cosa è stato cercato e le scelte migliori per lui</p>
   </div>
-  <div class="lim" data-anim="up" data-d="2">
-    <p><b>Quotazioni, non transazioni</b>Gli intervalli OMI cambiano di rado: il 53% delle variazioni semestrali è zero</p>
-    <p><b>Affidabilità fino a 3 anni</b>Con 19 semestri di storia gli orizzonti a 4 e 5 anni non sono verificabili</p>
-    <p><b>Territorio statico</b>Rischi e servizi sono una fotografia: descrivono le zone, non ne prevedono la dinamica</p>
+  <div class="lim lim4" data-anim="up" data-d="3">
+    <p><b>Intestazione</b>Data, modello usato, numero di domande, ricerche e token</p>
+    <p><b>Sintesi delle ricerche</b>Per ogni tool: i termini di ricerca e cosa ha trovato, calcolato dal server sul risultato vero</p>
+    <p><b>Domanda per domanda</b>Ricerche con fonte, risposta dell'agente con elenchi e tabelle, tempo e token</p>
+    <p><b>Fonti e metodo</b>Elenco delle fonti interrogate (OMI, ISPRA, Regione Lazio, OSM) e note di metodo</p>
   </div>
 </section>
 
+
 <!-- ============================== 09 KPI ============================== -->
 <section data-label="KPI">
-  <div class="chrome"><span>KPI · tre indicatori, uno per componente</span><span>09 / 10</span></div>
+  <div class="chrome"><span>KPI · tre indicatori, uno per componente</span><span>08 / 10</span></div>
   <div class="kicker" data-anim="up">Assistente LLM · ricalcolo dei dati · modello di previsione</div>
   <h2 data-anim="up" data-d="1">come misuriamo se il sistema funziona</h2>
   <div class="stats">
@@ -537,7 +506,7 @@ table.src td.ver { font: 500 14px/1.5 var(--mono); letter-spacing: .08em; text-t
 
 <!-- ============================== 10 COSTI ============================== -->
 <section data-label="Costi">
-  <div class="chrome"><span>Sostenibilità · 10.000 domande al giorno</span><span>10 / 10</span></div>
+  <div class="chrome"><span>Sostenibilità · 10.000 domande al giorno</span><span>09 / 10</span></div>
   <div class="kicker" data-anim="up">Costi operativi · consumo di token · latenza · colli di bottiglia</div>
   <h2 data-anim="up" data-d="1">paghiamo solo l'llm, il resto è pre-calcolato</h2>
   <div class="cost-hero" data-anim="up" data-d="2">
@@ -568,6 +537,15 @@ table.src td.ver { font: 500 14px/1.5 var(--mono); letter-spacing: .08em; text-t
     </div>
   </div>
   <div class="foot"><span>Stima ricalcolabile dal log con <b>make costi</b> · token misurati su domande reali</span><span>Documentazione, sezione 9</span></div>
+</section>
+
+<section class="fire cover" data-label="Grazie">
+  <div class="num" data-anim="in">10 / 10</div>
+  <div>
+    <div class="kicker" data-anim="up">Home Tracking Analyzer</div>
+    <h1 data-anim="up" data-d="1">grazie per l'attenzione</h1>
+  </div>
+  <div class="cover-foot" data-anim="in" data-d="2"><span>Domande?</span><span>Dicembre 2026</span></div>
 </section>
 
 </deck-stage>
