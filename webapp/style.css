@@ -372,6 +372,12 @@ table.profiles td:nth-child(2) { min-width: 120px; }
 .chat-head-text .chat-status { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat-close { width: 32px; height: 32px; border-radius: 8px; border: 0; background: none; color: var(--muted); display: grid; place-items: center; }
 .chat-close:hover { background: var(--raised); color: var(--text); }
+.chat-report {
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 8px; flex: none;
+  border: 1px solid var(--hair-strong); background: var(--card); color: var(--text-2); font: 500 13px/1 var(--sans);
+}
+.chat-report:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.chat-report:disabled { opacity: .45; cursor: default; }
 .chat-win .chat-log { padding: 14px 14px 6px; }
 .chat-win .chat-form { padding: 10px 12px 12px; border-top: 1px solid var(--hair); }
 .chat-win .msg { max-width: 94%; }

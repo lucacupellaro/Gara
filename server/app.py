@@ -5,6 +5,7 @@ Server del sito: file statici di webapp/ + API dell'assistente.
   GET  /api/status   provider/modello configurati
   POST /api/chat     {"messages": [{"role": "user"|"assistant", "content": "..."}]}
                      -> {"reply", "actions", "tools", "usage", "model"}
+  POST /api/report   {"turns": [...], "formato": "pdf"|"tex"} -> report della chat (PDF via LaTeX, vedi report.py)
 
 Il ciclo LLM <-> tool gira qui (la chiave API non arriva mai al browser).
 Ogni domanda viene registrata in logs/assistente.jsonl con i tool chiamati, argomenti e fonti
@@ -23,6 +24,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import llm  # noqa: E402
+import report  # noqa: E402
 import tools  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -88,7 +90,8 @@ def run_chat(history):
             else:
                 res = tools.run_tool(name, args, actions)
             fonte = res.get("fonte") if isinstance(res, dict) else None
-            log.append({"tool": name, "args": args, "fonte": fonte, "errore": res.get("errore") if isinstance(res, dict) else None})
+            log.append({"tool": name, "args": args, "fonte": fonte, "errore": res.get("errore") if isinstance(res, dict) else None,
+                        "esito": report.esito(name, res)})
             msgs.append({"role": "tool", "tool_call_id": c.get("id", name), "content": compact(res)})
     if reply is None:
         reply = "Non sono riuscito a completare la ricerca entro il numero massimo di passaggi. Prova a riformulare la domanda."
@@ -117,7 +120,41 @@ class Handler(SimpleHTTPRequestHandler):
                                     "tools": [s["function"]["name"] for s in tools.SCHEMAS]})
         return super().do_GET()
 
+    def _report(self):
+        try:
+            n = int(self.headers.get("Content-Length", "0"))
+            if n > 2_000_000:
+                return self._json(413, {"error": "richiesta troppo grande"})
+            body = json.loads(self.rfile.read(n) or b"{}")
+            turns = (body.get("turns") or [])[:100]
+            d = tools.data()
+            src = report.build_tex(turns, {"semestre": f"{d.last[:4]} S{d.last[4]}"})
+            fmt = body.get("formato", "pdf")
+            if fmt == "pdf":
+                try:
+                    data, ctype, ext = report.compile_pdf(src), "application/pdf", "pdf"
+                except report.ReportError as e:
+                    print(f"report: {e}; invio il sorgente .tex")
+                    data, ctype, ext = src.encode("utf-8"), "application/x-tex; charset=utf-8", "tex"
+            else:
+                data, ctype, ext = src.encode("utf-8"), "application/x-tex; charset=utf-8", "tex"
+            name = time.strftime(f"report-assistente-%Y%m%d-%H%M.{ext}")
+            self.send_response(200)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Disposition", f'attachment; filename="{name}"')
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(data)
+        except report.ReportError as e:
+            return self._json(400, {"error": str(e)})
+        except Exception as e:  # noqa: BLE001
+            traceback.print_exc()
+            return self._json(500, {"error": f"{type(e).__name__}: {e}"})
+
     def do_POST(self):
+        if self.path.startswith("/api/report"):
+            return self._report()
         if not self.path.startswith("/api/chat"):
             return self._json(404, {"error": "not found"})
         try:

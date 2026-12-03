@@ -406,6 +406,7 @@ Risponde in italiano a domande su prezzi, previsioni, rischi, servizi e cluster,
 | `server/llm.py` | client per l'API `/chat/completions` compatibile OpenAI, con tool calling; solo `urllib` |
 | `server/tools.py` | i 13 tool, i loro schemi JSON e il caricamento dei dati |
 | `server/ask.py` | prova da terminale, senza browser (`make llm-test Q="…"`) |
+| `server/report.py`, `server/report_template.tex` | report PDF della conversazione (sezione 8.7) |
 | `webapp/chat.js` | interfaccia: pulsante, finestra, rendering del markdown (grassetto, elenchi, tabelle; nessun HTML dal modello), applicazione delle azioni sulla mappa |
 
 **Ciclo di una domanda**
@@ -466,6 +467,21 @@ Ogni domanda è registrata in `logs/assistente.jsonl` (escluso da git) con data 
 
 Con DeepSeek una domanda tipica usa circa **16.000 token**, soprattutto di input: gli schemi dei tool e i risultati vengono rimandati a ogni passo.
 
+### 8.7 Report della conversazione
+
+Il pulsante **Report** nell'intestazione della chat (attivo dopo la prima risposta) scarica un PDF con:
+- intestazione: data, modello, numero di domande, ricerche e token;
+- **sintesi delle ricerche**: per ogni tool chiamato, i parametri usati (i termini di ricerca) e una frase su cosa ha trovato;
+- per ogni domanda: le ricerche con fonte, la risposta dell'assistente (con elenchi e tabelle) e modello, tempo e token;
+- l'elenco delle fonti interrogate e le note di metodo.
+
+**Come funziona**
+- La frase "cosa è stato trovato" è calcolata dal server sul risultato vero del tool (`report.esito`, campo `esito` di ogni tool nella risposta di `/api/chat` e nel log), non scritta dall'LLM.
+- Il browser tiene in memoria i turni della conversazione e li manda a `POST /api/report` **solo al clic**. Il server riempie `server/report_template.tex` (segnaposto `<<NOME>>`, testo già escapato per LaTeX) e lo compila con `pdflatex` in due passate, in una cartella temporanea e senza shell escape. Ci vuole circa un secondo.
+- Se `pdflatex` non c'è, si scarica il sorgente `.tex`. Con `"formato": "tex"` si ottiene sempre il sorgente.
+- Il template si può modificare (stile, testi, colonne) lasciando i segnaposto. Usa IBM Plex e i colori del sito; servono i pacchetti `plex-sans`, `plex-mono`, `tcolorbox`, `booktabs`, `longtable`, `tabularx`, `lastpage`, `fancyhdr`, inclusi in TeX Live.
+- I caratteri che pdflatex non sa comporre (emoji, alfabeti non latini) vengono tolti dal testo.
+
 ---
 
 ## 9. Limiti noti
@@ -481,7 +497,7 @@ Con DeepSeek una domanda tipica usa circa **16.000 token**, soprattutto di input
 9. **Assistente LLM:**
    - può scegliere il tool sbagliato o interpretare male una domanda ambigua; i numeri vengono dai tool, ma il testo intorno è generato e va controllato con l'elenco "ricerche nei dati";
    - con DeepSeek le domande e i risultati dei tool escono verso un servizio esterno; con un LLM locale restano sulla macchina, ma i modelli piccoli (7B) sbagliano più spesso i tool;
-   - non ha memoria tra sessioni: la cronologia vive nella pagina e si perde ricaricandola;
+   - non ha memoria tra sessioni: la cronologia vive nella pagina e si perde ricaricandola (scaricare il report prima di ricaricare);
    - il server è pensato per uso locale o in rete interna (`make serve-public`): non ha autenticazione né limiti di richieste.
 
 ---
@@ -525,5 +541,7 @@ Per l'assistente: mettere `DEEPSEEK_API_KEY` in `llm.env`, oppure `LLM_PROVIDER=
 - `classificazione_sismica_lazio_2025.csv`.
 
 **Determinismo:** con gli stessi dati in ingresso, il clustering e la previsione sono deterministici (`random_state = 0`). Rilanciando `make previsioni` si ottiene un `previsioni.json` identico.
+
+**Per il report PDF:** una distribuzione LaTeX con `pdflatex` (ad esempio TeX Live).
 
 **Dipendenze principali:** numpy, pandas, geopandas, pyogrio, shapely, pyproj, osmium, scikit-learn 1.9. Il server dell'assistente usa la libreria standard per HTTP e chiamate all'LLM, più numpy, pandas e shapely (già richiesti) per i dati.

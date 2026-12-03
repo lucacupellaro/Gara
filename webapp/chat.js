@@ -1,7 +1,7 @@
 'use strict';
 /* Assistente: chat con l'LLM (via server/app.py) che usa i tool di ricerca e muove la mappa. */
 
-const CHAT = { history: [], busy: false, hl: null, available: false };
+const CHAT = { history: [], turns: [], busy: false, hl: null, available: false };
 
 function chatEl(role, text) {
   const box = el('div', { class: `msg ${role}` });
@@ -121,6 +121,10 @@ async function sendChat(text) {
       const ts = toolSummary(out.tools); if (ts) box.append(ts);
       box.append(el('div', { class: 'meta', text: `${out.model} · ${out.seconds}s · ${nf0.format((out.usage.prompt_tokens || 0) + (out.usage.completion_tokens || 0))} token` }));
       CHAT.history.push({ role: 'assistant', content: out.reply });
+      // tutto cio' che serve al report, che viene compilato solo quando si clicca "Report"
+      CHAT.turns.push({ domanda: text, risposta: out.reply, modello: out.model, ts: localIso(), tools: out.tools || [],
+                        usage: out.usage || {}, seconds: out.seconds });
+      $('#chat-report').disabled = false;
       applyActions(out.actions);
     }
   } catch (e) {
@@ -129,6 +133,37 @@ async function sendChat(text) {
     CHAT.history.pop();
   } finally {
     CHAT.busy = false; $('#chat-send').disabled = false; $('#chat-input').focus();
+  }
+}
+
+function localIso() {
+  const d = new Date(), p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+
+/* Report PDF della conversazione: il server riempie il template LaTeX e lo compila solo a questo clic. */
+async function downloadReport() {
+  const btn = $('#chat-report'), label = btn.querySelector('span');
+  if (!CHAT.turns.length || btn.disabled) return;
+  btn.disabled = true; label.textContent = 'Genero…';
+  try {
+    const r = await fetch('api/report', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                                          body: JSON.stringify({ turns: CHAT.turns, formato: 'pdf' }) });
+    if (!r.ok) {
+      const e = await r.json().catch(() => ({}));
+      throw new Error(e.error || `HTTP ${r.status}`);
+    }
+    const blob = await r.blob();
+    const name = (r.headers.get('Content-Disposition') || '').match(/filename="([^"]+)"/)?.[1] || 'report-assistente.pdf';
+    const url = URL.createObjectURL(blob);
+    const a = el('a', { href: url, download: name });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    if (name.endsWith('.tex')) chatEl('error', 'pdflatex non è disponibile sul server: ho scaricato il sorgente LaTeX (.tex) del report.');
+  } catch (e) {
+    chatEl('error', `Report non generato: ${e.message}`);
+  } finally {
+    btn.disabled = !CHAT.turns.length; label.textContent = 'Report';
   }
 }
 
@@ -155,6 +190,7 @@ async function initChat() {
   fab.addEventListener('click', () => setChatOpen($('#chat-win').hidden));
   $('#fab-hint').addEventListener('click', () => setChatOpen(true));
   $('#chat-close').addEventListener('click', () => setChatOpen(false));
+  $('#chat-report').addEventListener('click', downloadReport);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#chat-win').hidden) setChatOpen(false); });
   input.addEventListener('input', () => { input.style.height = 'auto'; input.style.height = `${Math.min(input.scrollHeight, 140)}px`; });
   form.addEventListener('submit', (e) => { e.preventDefault(); const t = input.value; input.value = ''; sendChat(t); });

@@ -102,11 +102,11 @@ function initComuni() {
   map.createPane('hazard'); map.getPane('hazard').style.zIndex = 420; map.getPane('hazard').style.pointerEvents = 'none';
   map.createPane('svc'); map.getPane('svc').style.zIndex = 450;
   hzRenderer = L.canvas({ pane: 'hazard', padding: 0.5 });
-  svcRenderer = L.canvas({ pane: 'svc', padding: 0.5, tolerance: 4 });
+  svcRenderer = passThroughCanvas(L.canvas({ pane: 'svc', padding: 0.5, tolerance: 4 }), () => fillRenderer);
   outlineRenderer = L.canvas({ pane: 'outline', padding: 0.5 });
 
   comLayer = L.geoJSON(COMGEO, {
-    renderer: L.canvas({ padding: 0.5, tolerance: 2 }),
+    renderer: fillRenderer,
     style: styleCom,
     onEachFeature: (f, lyr) => {
       const c = f.properties.catasto;

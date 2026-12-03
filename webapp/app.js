@@ -35,6 +35,36 @@ const S = { mode: 'zone', hor: 3, uso: 'R', tip: null, metric: 'sale', sem: 0, b
             vals: new Map(), rank: [], cls: null,
             clHi: null, ind: 'zona_sismica_max', selCom: null, cvals: new Map(), crank: [], ccls: null };
 let D = null, GEO = null, map = null, tiles = null, layer = null;
+// un solo canvas per i poligoni colorati (zone OMI e Comuni, mai visibili insieme): in Leaflet solo il canvas
+// piu' in alto riceve i clic, quindi con due canvas separati il secondo bloccava i clic sul primo
+let fillRenderer = null;
+
+/* Canvas sopra la mappa (es. i punti dei servizi) che lascia passare clic e hover a `below()` dove non c'e' un suo elemento. */
+function passThroughCanvas(top, below) {
+  const hitAt = (r, e) => {
+    const p = r._map.mouseEventToLayerPoint(e);
+    for (let o = r._drawFirst; o; o = o.next) if (o.layer.options.interactive && o.layer._containsPoint(p)) return true;
+    return false;
+  };
+  const onMove = top._onMouseMove, onClick = top._onClick, onOut = top._handleMouseOut;
+  top._onMouseMove = function (e) {
+    onMove.call(this, e);
+    const b = below();
+    if (!b || !b._map) return;
+    if (this._hoveredLayer) { b._handleMouseOut(e); return; }
+    b._onMouseMove(e);
+    this._container.classList.toggle('leaflet-interactive', !!b._hoveredLayer);
+  };
+  top._onClick = function (e) {
+    const b = below();
+    if (hitAt(this, e) || !b || !b._map) onClick.call(this, e); else b._onClick(e);
+  };
+  top._handleMouseOut = function (e) {
+    onOut.call(this, e);
+    const b = below(); if (b && b._map) b._handleMouseOut(e);
+  };
+  return top;
+}
 const byKey = new Map();      // zoneKey -> Map(sem*4096+tip -> row)
 const featByKey = new Map();  // zoneKey -> Leaflet layer
 const $ = (s) => document.querySelector(s);
@@ -141,8 +171,9 @@ function initMap() {
     attribution: 'Base &copy; Esri, HERE, Garmin, &copy; OpenStreetMap · Dati: Agenzia delle Entrate – OMI',
   }).addTo(map);
   map.on('moveend', () => { if (S.fit) refresh(); });
+  fillRenderer = L.canvas({ padding: 0.5, tolerance: 2 });
   layer = L.geoJSON(GEO, {
-    renderer: L.canvas({ padding: 0.5, tolerance: 2 }),
+    renderer: fillRenderer,
     style: styleFor,
     onEachFeature: (f, lyr) => {
       const k = f.properties.k;
