@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OMI Lazio – esploratore quotazioni immobiliari</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="viz-root" id="app">
+  <header class="topbar">
+    <div class="title">
+      <h1>OMI Lazio</h1>
+      <span class="subtitle">Quotazioni immobiliari per zona OMI · Agenzia delle Entrate</span>
+    </div>
+    <div class="filters" role="group" aria-label="Filtri">
+      <label>Colora la mappa per
+        <select id="f-mode">
+          <option value="zone">Quotazioni OMI (zone)</option>
+          <option value="comune">Indicatori territoriali (comuni)</option>
+          <option value="cluster_zone">Cluster – zone OMI</option>
+          <option value="cluster_comuni">Cluster – comuni</option>
+          <option value="none">Niente (solo layer)</option>
+        </select>
+      </label>
+      <label class="for-comune" hidden>Indicatore <select id="f-ind"></select></label>
+      <label class="for-zone">Destinazione <select id="f-uso"></select></label>
+      <label class="for-zone">Tipologia <select id="f-tip"></select></label>
+      <label class="for-zone">Misura
+        <select id="f-metric">
+          <option value="sale">Vendita · €/m² (valore medio)</option>
+          <option value="rent">Affitto · €/m² al mese (medio)</option>
+          <option value="yield">Rendimento lordo · % annuo</option>
+          <option value="change">Variazione vendita · %</option>
+          <option value="pred">Previsione vendita · prossimo semestre (modello provvisorio)</option>
+        </select>
+      </label>
+      <label id="base-wrap" hidden>rispetto a <select id="f-base"></select></label>
+      <label class="sem for-zone">Semestre
+        <span class="sem-row"><input type="range" id="f-sem" min="0" max="0" step="1" aria-describedby="sem-label"><output id="sem-label"></output></span>
+      </label>
+      <label>Provincia
+        <select id="f-prov">
+          <option value="">Tutto il Lazio</option>
+          <option value="RM">Roma</option>
+          <option value="LT">Latina</option>
+          <option value="FR">Frosinone</option>
+          <option value="VT">Viterbo</option>
+          <option value="RI">Rieti</option>
+        </select>
+      </label>
+      <label>Comune
+        <input id="f-comune" list="comuni-list" placeholder="Cerca e zooma…" autocomplete="off">
+        <datalist id="comuni-list"></datalist>
+      </label>
+      <label class="check for-colored"><span><input type="checkbox" id="f-fit"> adatta colori alla vista</span></label>
+      <button id="theme-btn" type="button" class="ghost" title="Tema: automatico / chiaro / scuro">Tema: auto</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <div id="map" aria-label="Mappa delle zone OMI del Lazio"></div>
+    <aside class="panel">
+      <div class="kpis" id="kpis" aria-live="polite"></div>
+      <div class="tabs" role="tablist">
+        <button role="tab" id="tab-zone" aria-selected="true" aria-controls="pane-zone">Dettaglio</button>
+        <button role="tab" id="tab-rank" aria-selected="false" aria-controls="pane-rank">Classifica</button>
+      </div>
+      <section id="pane-zone" class="pane" role="tabpanel"></section>
+      <section id="pane-rank" class="pane" role="tabpanel" hidden></section>
+      <footer class="note" id="note"></footer>
+    </aside>
+  </main>
+  <div id="loading" class="loading">Caricamento dati…</div>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="territorio.js"></script>
+<script src="cluster.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

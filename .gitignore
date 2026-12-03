@@ -1,0 +1,5 @@
+# ---------------------------------------------------------------------------
+# Dataset NON usati dal sito (nessuno script della pipeline li legge)
+# ---------------------------------------------------------------------------
+# ISPRA PIR: indicatori di rischio aggregati (comuni/province/regioni/Italia)
+dataset/*

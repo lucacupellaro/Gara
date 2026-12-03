@@ -1,0 +1,9 @@
+# pipeline dati (scripts/*.py). build_data.py e omi_lazio.py usano solo la libreria standard.
+numpy
+pandas
+geopandas
+pyogrio
+shapely
+pyproj
+osmium
+scikit-learn
