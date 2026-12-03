@@ -13,7 +13,7 @@ PY       := $(VENV)/bin/python
 PORT     ?= 8765
 HOST     ?= 127.0.0.1
 OMI_ARGS ?=
-CLUSTER_ARGS ?=
+CLUSTER_ARGS ?= --unit zone --k 6
 
 DS   := dataset
 DER  := $(DS)/derived
@@ -28,7 +28,7 @@ CLUSTER_OUT := $(WEB)/cluster_zone.json
 PRICES_OUT  := $(WEB)/omi.json
 PREV_OUT    := $(WEB)/previsioni.json
 
-.PHONY: all help venv omi omi-plan omi-test osm territorio cluster prices previsioni data serve serve-public status clean clean-all
+.PHONY: all help venv omi omi-plan omi-test osm territorio cluster prices previsioni data serve serve-static serve-public llm-test status clean clean-all
 
 all: data  ## prepara tutti i dati della web app
 
@@ -37,7 +37,7 @@ help:  ## mostra questo aiuto
 	@echo ""
 	@echo "  variabili: PORT=$(PORT) HOST=$(HOST) OMI_ARGS='$(OMI_ARGS)' CLUSTER_ARGS='$(CLUSTER_ARGS)'"
 	@echo "  esempi:    make omi OMI_ARGS='--rps 10 --workers 10'"
-	@echo "             make cluster CLUSTER_ARGS='--k 8 --w-rischi 2'"
+	@echo "             make serve LLM_PROVIDER=local LLM_MODEL=qwen2.5:7b-instruct"
 	@echo "             make serve-public PORT=8080"
 
 # ------------------------------------------------------------------ ambiente
@@ -77,9 +77,9 @@ $(TERR_OUT) $(DER)/lazio_comuni_indicatori.csv $(DER)/lazio_zone_omi_indicatori.
 	$(PY) -W ignore scripts/build_territorio.py
 
 # ------------------------------------------------------------------ clustering
-cluster: $(CLUSTER_OUT)  ## clustering prezzi + rischi + servizi (zone e comuni)
+cluster: $(CLUSTER_OUT)  ## clustering zone OMI, k=6 (prezzi + rischi + servizi)
 
-$(CLUSTER_OUT) $(WEB)/cluster_comuni.json &: scripts/cluster_territorio.py $(TERR_OUT) $(DB) | $(VENV)/.ok
+$(CLUSTER_OUT): scripts/cluster_territorio.py $(TERR_OUT) $(DB) | $(VENV)/.ok
 	$(PY) -W ignore scripts/cluster_territorio.py $(CLUSTER_ARGS)
 
 # ------------------------------------------------------------------ quotazioni per la web app
@@ -96,9 +96,18 @@ previsioni: | $(VENV)/.ok  ## previsione del prezzo al m2 a 1-5 anni con bande (
 data: prices territorio cluster previsioni  ## tutti i dati della web app
 
 # ------------------------------------------------------------------ sito
-serve: data  ## prepara i dati e avvia il sito in locale (porta PORT, default 8765)
-	@echo "Sito su http://$(HOST):$(PORT)  (Ctrl+C per fermare)"
+serve: data llm.env  ## prepara i dati e avvia sito + assistente LLM (porta PORT, default 8765)
+	$(PY) server/app.py --port $(PORT) --host $(HOST)
+
+serve-static: data  ## solo il sito, senza assistente (file statici)
 	$(PY_SYS) -m http.server $(PORT) --bind $(HOST) -d webapp
+
+llm.env:
+	cp llm.env.example llm.env
+	@echo "Creato llm.env: inserisci DEEPSEEK_API_KEY oppure imposta LLM_PROVIDER=local"
+
+llm-test:  ## prova l'assistente da terminale con una domanda (Q="...")
+	$(PY) server/ask.py "$(or $(Q),Quanto costa una casa a Frascati?)"
 
 serve-public:  ## come serve, ma raggiungibile dalla rete locale (HOST=0.0.0.0)
 	$(MAKE) serve HOST=0.0.0.0

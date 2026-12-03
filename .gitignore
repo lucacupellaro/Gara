@@ -30,3 +30,7 @@ __pycache__/
 
 # bytecode Python
 *.pyc
+
+# configurazione LLM con chiavi e log delle domande all'assistente
+llm.env
+logs/

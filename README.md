@@ -41,6 +41,21 @@ python3 -m http.server 8765 -d webapp
 make previsioni       # circa 30 secondi
 ```
 
+## Assistente (LLM)
+
+Pulsante tondo in basso a destra della mappa: apre una chat per domande in linguaggio naturale su prezzi, previsioni, rischi e servizi.
+L'LLM non risponde a memoria: chiama 13 tool che interrogano i dati del progetto (`server/tools.py`) e può muovere
+la mappa (inquadrare comuni o zone, accendere i layer di servizi e rischi).
+
+- **Server:** `server/app.py` serve il sito e l'API `/api/chat`; la chiave resta sul server.
+- **Modello:** DeepSeek (`deepseek-chat`) oppure un LLM locale con API compatibile OpenAI (Ollama, llama.cpp, vLLM). Configurazione in `llm.env` (modello in `llm.env.example`).
+- **Grounding e costi:** ogni domanda è registrata in `logs/assistente.jsonl` con tool, argomenti, fonti e token.
+
+```bash
+make serve                                   # crea llm.env al primo avvio
+make llm-test Q="Comuni sotto 900 €/m² con ospedale entro 10 km"
+```
+
 ## Fonti
 
 Agenzia delle Entrate – OMI (CC BY 4.0) · ISPRA, mosaicature della pericolosità idraulica 2020 e da frana PAI 2024 · Regione Lazio, classificazione sismica 2025 · © OpenStreetMap contributors (ODbL) · mappa di base © Esri.

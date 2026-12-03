@@ -478,10 +478,11 @@ function updateSemLabel() {
   $('#sem-label').value = semLabel(S.sem) + (c < 1 ? ` · parziale ${Math.round(c * 100)}%` : '');
 }
 function showTab(which) {
-  const z = which === 'zone';
-  $('#tab-zone').setAttribute('aria-selected', String(z)); $('#tab-rank').setAttribute('aria-selected', String(!z));
-  $('#pane-zone').hidden = !z; $('#pane-rank').hidden = z;
-  if (!z && D) renderRank();
+  for (const t of ['zone', 'rank']) {
+    $(`#tab-${t}`).setAttribute('aria-selected', String(t === which));
+    $(`#pane-${t}`).hidden = t !== which;
+  }
+  if (which === 'rank' && D) renderRank();
 }
 function renderNote() {
   const partial = D.sems.map((s, i) => [i, D.complete[i]]).filter(([, c]) => c < 1).map(([i, c]) => `${semLabel(i)} (${Math.round(c * 100)}%)`);
@@ -530,7 +531,7 @@ function initControls() {
 
   const modeSel = $('#f-mode');
   if (!T) modeSel.querySelectorAll('option:not([value="zone"])').forEach((o) => { o.disabled = true; o.textContent += ' – esegui build_territorio.py'; });
-  for (const [u, val] of [['zone', 'cluster_zone'], ['comuni', 'cluster_comuni']]) {
+  for (const [u, val] of [['zone', 'cluster_zone']]) {
     const o = modeSel.querySelector(`option[value="${val}"]`);
     if (!CL[u] || (u === 'comuni' && !T)) { o.disabled = true; o.textContent += ' – esegui cluster_territorio.py'; }
     else o.textContent = `${o.textContent} (k=${CL[u].k})`;
@@ -587,13 +588,14 @@ function initControls() {
     return;
   }
   buildIndex();
-  // stato iniziale dal link: #mode=cluster_zone (zone|comune|cluster_zone|cluster_comuni|none)
+  // stato iniziale dal link: #mode=cluster_zone (zone|comune|cluster_zone|none)
   const hm = location.hash.slice(1).split(/[&,]/).map((x) => x.split('=')).find((x) => x[0] === 'mode');
-  if (hm && ['zone', 'comune', 'cluster_zone', 'cluster_comuni', 'none'].includes(hm[1])) S.mode = hm[1];
+  if (hm && ['zone', 'comune', 'cluster_zone', 'none'].includes(hm[1])) S.mode = hm[1];
   initControls();
   $('#f-mode').value = S.mode;
   initMap();
   applyMode();
   applyTheme();
+  initChat();
   $('#loading').hidden = true;
 })();

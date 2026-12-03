@@ -1,7 +1,7 @@
 # Documentazione tecnica
 
 **Lazio · prezzi delle case, rischio e territorio**
-Stato al 3 dicembre 2026, ramo `webapp-previsioni`.
+Stato al 3 dicembre 2026, ramo `webapp-previsioni`, più l'assistente LLM.
 
 1. [Panoramica](#1-panoramica)
 2. [Fonti e dataset](#2-fonti-e-dataset)
@@ -10,9 +10,10 @@ Stato al 3 dicembre 2026, ramo `webapp-previsioni`.
 5. [Clustering](#5-clustering)
 6. [Previsione del prezzo al m²](#6-previsione-del-prezzo-al-m²)
 7. [Web app](#7-web-app)
-8. [Limiti noti](#8-limiti-noti)
-9. [Componenti provati e rimossi](#9-componenti-provati-e-rimossi)
-10. [Riprodurre i risultati](#10-riprodurre-i-risultati)
+8. [Assistente LLM](#8-assistente-llm)
+9. [Limiti noti](#9-limiti-noti)
+10. [Componenti provati e rimossi](#10-componenti-provati-e-rimossi)
+11. [Riprodurre i risultati](#11-riprodurre-i-risultati)
 
 ---
 
@@ -28,10 +29,11 @@ Su questi dati costruisce due prodotti analitici:
 
 | Prodotto | Metodo | Unità | Script |
 |---|---|---|---|
-| Cluster del territorio | K-means su tre blocchi pesati: prezzi, rischi, servizi | zone OMI e Comuni | `scripts/cluster_territorio.py` |
+| Cluster del territorio | K-means su tre blocchi pesati: prezzi, rischi, servizi | zone OMI (k = 6) | `scripts/cluster_territorio.py` |
 | Previsione del prezzo al m² a 1–5 anni | Gradient boosting quantile e bande conformal (CQR) | zone OMI e Comuni | `pipeline/build_previsioni.py` |
+| Assistente in linguaggio naturale | LLM (DeepSeek o locale) con 13 tool che interrogano i dati del progetto | zone OMI, Comuni, servizi | `server/` |
 
-La pagina non ha backend. Tutti i calcoli avvengono offline negli script Python, che scrivono file JSON in `webapp/data/`; la pagina li legge e basta.
+Mappa, cluster e previsioni non hanno bisogno di un backend: tutti i calcoli avvengono offline negli script Python, che scrivono file JSON in `webapp/data/`, e la pagina li legge e basta. L'unica parte con un server è l'**assistente** (sezione 8): `server/app.py` serve gli stessi file statici e in più l'API `/api/chat`, che tiene la chiave dell'LLM lontana dal browser. Senza server la pagina funziona lo stesso, con l'assistente segnato come non disponibile.
 
 ```
  fonti esterne                 script (offline)                     webapp/data/              pagina
@@ -42,6 +44,9 @@ La pagina non ha backend. Tutti i calcoli avvengono offline negli script Python,
  ISPRA frane PAI ────────────────────────────────┤                                                           │  (Leaflet)
  Classif. sismica ───────────────────────────────┘   scripts/cluster_territorio.py ──► cluster_*.json ───────┤
                                                      pipeline/build_previsioni.py ──► previsioni.json ───────┘
+
+ browser ── POST /api/chat ──► server/app.py ──► LLM (DeepSeek / locale) ◄──► server/tools.py ──► omi.sqlite, CSV indicatori,
+                                                                                                  servizi OSM, cluster, previsioni
 ```
 
 ---
@@ -68,7 +73,7 @@ La pagina non ha backend. Tutti i calcoli avvengono offline negli script Python,
 | `webapp/data/zones.geojson` | 1.518 | perimetri delle zone OMI del 2026-S1, semplificati con Douglas-Peucker a 4 m |
 | `webapp/data/territorio.json` | 378 Comuni, 1.518 zone | 63 indicatori per unità (vedi sezione 4) |
 | `webapp/data/layers/*.geojson` | — | layer di rischio semplificati a 12 m (idraulica 1.215 / 1.290 / 980 poligoni, frane 6.056 / 4.660 / 2.416 / 3.955 / 5.349) e confini comunali |
-| `webapp/data/cluster_{zone,comuni}.json` | 1.507 zone, 373 Comuni | assegnazione ai cluster, profili, silhouette, PCA |
+| `webapp/data/cluster_zone.json` | 1.507 zone | assegnazione ai cluster (k = 6), profili, silhouette, PCA |
 | `webapp/data/previsioni.json` | 1.197 zone, 373 Comuni | storico e previsione con le bande, backtest |
 
 ### 2.3 Copertura temporale OMI usata
@@ -87,7 +92,7 @@ La pagina non ha backend. Tutti i calcoli avvengono offline negli script Python,
 | 2 | `webapp/build_data.py` | `omi.sqlite` | `omi.json`, `zones.geojson` | semplifica i perimetri; marca lo stato prevalente (in OMI, il nome dello stato in MAIUSCOLO) |
 | 3 | `scripts/extract_osm_lazio.py` | `.osm.pbf` | `osm_comuni_lazio.geojson`, `osm_servizi_lazio.csv` | i servizi sono estratti in un riquadro con circa 20 km di margine, così le distanze dei Comuni di confine tengono conto anche dei servizi appena fuori regione |
 | 4 | `scripts/build_territorio.py` | passi 1 e 3, ISPRA, classificazione sismica | `territorio.json`, `layers/`, CSV degli indicatori | calcoli metrici in UTM 33N (EPSG:32633) |
-| 5 | `scripts/cluster_territorio.py` | passi 1 e 4 | `cluster_*.json` | sezione 5 |
+| 5 | `scripts/cluster_territorio.py` | passi 1 e 4 | `cluster_zone.json` | sezione 5; `make data` usa `--unit zone --k 6` (`CLUSTER_ARGS` nel Makefile) |
 | 6 | `pipeline/build_previsioni.py` | `omi.json`, `territorio.json` | `previsioni.json` | sezione 6, circa 30 secondi |
 
 Comandi: `make data` esegue i passi 2–6, saltando quelli già aggiornati; `make omi` esegue il download; `make previsioni` esegue solo il passo 6.
@@ -129,6 +134,8 @@ Comandi: `make data` esegue i passi 2–6, saltando quelli già aggiornati; `mak
 ## 5. Clustering
 
 **Obiettivo:** raggruppare zone e Comuni che si somigliano contemporaneamente per **mercato**, **rischio** e **servizi**, e dare a ogni gruppo un'etichetta leggibile.
+
+**Cosa usa la web app:** solo il clustering delle **zone OMI con k = 6**, fissato con `--unit zone --k 6`. Il clustering dei Comuni (k = 4) resta descritto qui come analisi, ma non è più generato da `make data` né mostrato nella mappa (sezione 10). Lo script lo produce ancora con `--unit comuni`.
 
 ### 5.1 Variabili (19, in tre blocchi)
 
@@ -361,11 +368,12 @@ Prese una per una, solo `prov` (+38%), `h` (+9%) e `drift4` (+1,7%) contano davv
   - **Sidebar:** modalità, misura, orizzonte, filtri, legenda e layer.
   - **Mappa:** al centro.
   - **Pannello destro:** indicatori, scheda di dettaglio e classifica.
+  - **Assistente:** pulsante tondo in basso a destra della mappa; apre una finestra di chat sopra la mappa (sezione 8). Al primo accesso ha un'etichetta "Chiedi all'assistente" e un anello pulsante, che spariscono dopo la prima apertura (ricordata in `localStorage`). Il badge "AI" diventa grigio se il server o la chiave mancano.
 - **Stile:** IBM Plex Sans e Mono; neutri graphite, accento cobalto `#1757ac`; tema chiaro di default, con tema scuro e automatico disponibili.
 - **Modalità della mappa:**
   - **Quotazioni OMI (zone):** vendita, affitto, rendimento lordo, variazione rispetto a un semestre base, previsione (variazione % a 1–5 anni, scala divergente con soglie ±1, ±5, ±10%).
   - **Indicatori territoriali (Comuni):** uno dei 63 indicatori.
-  - **Cluster:** di zone o di Comuni; un clic sulla legenda isola un cluster.
+  - **Cluster:** delle zone OMI (k = 6); un clic sulla legenda isola un cluster.
   - **Solo layer.**
 - **Classi di colore:** quintili delle unità filtrate, o di quelle visibili con "Adatta i colori alla vista".
 - **Layer sovrapponibili:** confini comunali, 3 classi idrauliche, 5 classi di frana, 18 categorie di servizi.
@@ -378,12 +386,89 @@ Prese una per una, solo `prov` (+38%), `h` (+9%) e `drift4` (+1,7%) contano davv
   - `app.js`: stato, zone OMI, legenda, grafico storico, controlli;
   - `territorio.js`: Comuni, indicatori, layer;
   - `cluster.js`: cluster;
-  - `previsioni.js`: previsione.
+  - `previsioni.js`: previsione;
+  - `chat.js`: assistente (pulsante, finestra, invio delle domande, azioni sulla mappa).
 - **Cache del browser:** gli asset hanno un parametro di versione (`?v=N`); va incrementato a ogni modifica.
 
 ---
 
-## 8. Limiti noti
+## 8. Assistente LLM
+
+### 8.1 Cosa fa
+
+Risponde in italiano a domande su prezzi, previsioni, rischi, servizi e cluster, ad esempio *"Comuni in provincia di Viterbo sotto 900 €/m² con ospedale entro 10 km"*. L'LLM **non risponde a memoria**: decide quali tool chiamare, i tool leggono i dati del progetto, e la risposta deve usare solo i numeri restituiti. Può anche muovere la mappa: inquadra Comuni o zone, li evidenzia e accende i layer di servizi o rischi pertinenti.
+
+### 8.2 Architettura
+
+| File | Ruolo |
+|---|---|
+| `server/app.py` | server HTTP della libreria standard (`ThreadingHTTPServer`): file statici di `webapp/` più `GET /api/status` e `POST /api/chat`; contiene il prompt di sistema e il ciclo LLM ↔ tool |
+| `server/llm.py` | client per l'API `/chat/completions` compatibile OpenAI, con tool calling; solo `urllib` |
+| `server/tools.py` | i 13 tool, i loro schemi JSON e il caricamento dei dati |
+| `server/ask.py` | prova da terminale, senza browser (`make llm-test Q="…"`) |
+| `webapp/chat.js` | interfaccia: pulsante, finestra, rendering del markdown (grassetto, elenchi, tabelle; nessun HTML dal modello), applicazione delle azioni sulla mappa |
+
+**Ciclo di una domanda**
+1. Il browser invia la cronologia della conversazione (`{"messages": [...]}`) a `/api/chat`.
+2. Il server aggiunge il prompt di sistema e chiama l'LLM con gli schemi dei tool.
+3. Se l'LLM chiede dei tool, il server li esegue e gli restituisce il risultato in JSON compatto (troncato a 14.000 caratteri). Si ripete fino a una risposta testuale, al massimo **8 passi**.
+4. La risposta contiene `reply` (testo), `actions` (azioni sulla mappa), `tools` (tool chiamati con argomenti e fonte), `usage` (token) e `model`.
+
+La chiave API resta sul server: il browser parla solo con `/api/chat`.
+
+### 8.3 Tool
+
+| Tool | Cosa restituisce | Fonte |
+|---|---|---|
+| `trova_comune` | Comuni corrispondenti a un nome, anche parziale, con codice catastale e provincia | OSM, OMI |
+| `prezzi_comune` | quotazioni di vendita e affitto (min–max) per tutte le zone di un Comune, con la mediana comunale; per tipologia e semestre | OMI |
+| `storico_prezzi` | serie semestrale del prezzo di un Comune (mediana delle zone) o di una zona OMI | OMI |
+| `classifica_prezzi` | classifica di Comuni o zone per vendita, affitto, rendimento lordo o variazione negli ultimi N anni, con filtro per provincia | OMI |
+| `rischi_comune` | zona sismica, % di superficie e distanze per le classi idrauliche e di frana | Regione Lazio, ISPRA |
+| `classifica_rischio` | classifica dei Comuni per rischio frana, alluvione o sismicità | ISPRA, Regione Lazio |
+| `servizi_comune` | numero e distanza del più vicino per le 18 categorie; con una categoria, anche l'elenco con i nomi | OSM |
+| `servizi_vicini` | i servizi di una categoria più vicini a un Comune (dal municipio) o a un punto lat/lon, con distanza | OSM |
+| `cerca_comuni` | ricerca multicriterio: fascia di prezzo, provincia, sismicità massima, % massima di frana o alluvione, distanza massima da ospedale, pronto soccorso, scuola, stazione, supermercato, farmacia | OMI, OSM, ISPRA, Regione Lazio |
+| `cluster` | i 6 cluster delle zone: tutti, uno per `id`, oppure quelli a cui appartengono le zone di un Comune | `cluster_zone.json` |
+| `previsione_prezzi` | previsione di un Comune o di una zona a 1–5 anni, con bande 80% e 95% | `previsioni.json` |
+| `classifica_previsioni` | Comuni o zone con la crescita o il calo previsti maggiori | `previsioni.json` |
+| `mostra_sulla_mappa` | non legge dati: registra le azioni sulla mappa (evidenziare e inquadrare Comuni o zone, accendere layer di servizi o rischi, cambiare modalità) | — |
+
+I dati sono gli stessi della web app: `omi.sqlite`, i CSV degli indicatori di `dataset/derived/`, i servizi OSM assegnati ai Comuni, `cluster_zone.json` e `previsioni.json`.
+
+### 8.4 Prompt di sistema (regole principali)
+
+- Rispondere in italiano, in modo breve.
+- Ogni numero deve venire da un tool chiamato nella conversazione; se il dato non c'è, dirlo.
+- Citare la fonte, ad esempio "(fonte: OMI 2026 S1)".
+- Ricordare che le quotazioni OMI sono intervalli, non prezzi di transazione.
+- Per i luoghi citati, chiamare `mostra_sulla_mappa`.
+- Per le previsioni riportare sempre la banda all'80% e dire che sono stime del modello.
+
+### 8.5 Modelli e configurazione
+
+La configurazione è in `llm.env` nella cartella del progetto (modello in `llm.env.example`; `make serve` lo crea al primo avvio). Le variabili d'ambiente hanno la precedenza.
+
+| Variabile | DeepSeek | LLM locale |
+|---|---|---|
+| `LLM_PROVIDER` | `deepseek` (default se c'è la chiave) | `local` |
+| `LLM_BASE_URL` | `https://api.deepseek.com/v1` | `http://localhost:11434/v1` (Ollama) |
+| `LLM_MODEL` | `deepseek-chat` | `qwen2.5:7b-instruct` |
+| chiave | `DEEPSEEK_API_KEY` | `LLM_API_KEY`, se il server la richiede |
+
+In locale va bene qualunque server con API compatibile OpenAI e supporto ai tool: Ollama, llama.cpp (`llama-server --jinja`), vLLM, LM Studio. Serve un modello addestrato al tool calling.
+
+**`llm.env` non va mai committato:** contiene la chiave ed è escluso da `.gitignore` (`llm.env`, `*.env`).
+
+### 8.6 Tracciabilità e costi
+
+Ogni domanda è registrata in `logs/assistente.jsonl` (escluso da git) con data e ora, domanda, risposta, modello, tool chiamati con argomenti e fonti, eventuali errori, token e secondi. Così si può verificare da quali dati viene ogni risposta. Nell'interfaccia, sotto ogni risposta, "N ricerche nei dati" elenca i tool usati, con modello, secondi e token.
+
+Con DeepSeek una domanda tipica usa circa **16.000 token**, soprattutto di input: gli schemi dei tool e i risultati vengono rimandati a ogni passo.
+
+---
+
+## 9. Limiti noti
 
 1. **Le quotazioni OMI non sono prezzi di transazione.** Sono intervalli stimati dall'Agenzia delle Entrate e cambiano di rado: il 53% delle variazioni semestrali è zero. Per questo le previsioni crescono o scendono a gradini e il modello fatica a battere il prezzo costante a 6 mesi.
 2. **Storia breve:** 19 semestri. Gli orizzonti di 4 e 5 anni non sono verificabili.
@@ -393,10 +478,15 @@ Prese una per una, solo `prov` (+38%), `h` (+9%) e `drift4` (+1,7%) contano davv
 6. **Clustering:** silhouette bassa (0,18–0,20), quindi gruppi sfumati. Molte unità del cluster dei prezzi bassi hanno prezzi imputati. La crescita usata nel clustering copre 2021–2026, quindi il clustering descrive il presente e non va usato come variabile di previsione.
 7. **OSM:** la completezza dei servizi varia per zona. Le distanze sono in linea d'aria, non su strada.
 8. **Previsioni sulle sole abitazioni civili in stato normale.** Le altre tipologie (ville, uffici, negozi) non sono previste.
+9. **Assistente LLM:**
+   - può scegliere il tool sbagliato o interpretare male una domanda ambigua; i numeri vengono dai tool, ma il testo intorno è generato e va controllato con l'elenco "ricerche nei dati";
+   - con DeepSeek le domande e i risultati dei tool escono verso un servizio esterno; con un LLM locale restano sulla macchina, ma i modelli piccoli (7B) sbagliano più spesso i tool;
+   - non ha memoria tra sessioni: la cronologia vive nella pagina e si perde ricaricandola;
+   - il server è pensato per uso locale o in rete interna (`make serve-public`): non ha autenticazione né limiti di richieste.
 
 ---
 
-## 9. Componenti provati e rimossi
+## 10. Componenti provati e rimossi
 
 Nel corso del lavoro sono stati sviluppati e poi tolti questi componenti. Le fonti elencate qui **non sono usate** dalla versione attuale.
 
@@ -408,19 +498,25 @@ Nel corso del lavoro sono stati sviluppati e poi tolti questi componenti. Le fon
 | Serie storiche di frane e alluvioni | ISPRA IFFI | non usate |
 | Commento sul perché della previsione | DeepSeek V4.1 Flash via OpenRouter, generato offline sui soli dati della scheda | rimosso su richiesta; la sezione 6.8 mostra anche che attribuire il calo a rischi o servizi non sarebbe supportato dal modello |
 | Modello di previsione provvisorio | prezzo del semestre × 1,09 | sostituito dal modello della sezione 6 |
+| Cluster dei Comuni nella mappa (`cluster_comuni.json`) | stesse fonti del clustering | si è tenuto solo il clustering delle zone con k = 6, più dettagliato e con silhouette più alta |
+| Assistente come scheda del pannello destro | — | sostituito dal pulsante tondo sulla mappa, per non togliere spazio a dettaglio e classifica |
 
 Le versioni precedenti sono recuperabili dalla storia git del ramo `webapp-previsioni`.
 
 ---
 
-## 10. Riprodurre i risultati
+## 11. Riprodurre i risultati
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 make omi                 # download OMI (lungo, riprendibile) -> dataset/omi_lazio/omi.sqlite
 make data                # omi.json, territorio, cluster, previsioni
-make serve               # http://127.0.0.1:8765
+make serve               # sito + assistente su http://127.0.0.1:8765 (crea llm.env al primo avvio)
+make serve-static        # solo il sito, senza assistente
+make llm-test Q="Quanto costa una casa a Frascati?"   # prova l'assistente da terminale
 ```
+
+Per l'assistente: mettere `DEEPSEEK_API_KEY` in `llm.env`, oppure `LLM_PROVIDER=local` con un server locale avviato (ad esempio `ollama serve` e `ollama pull qwen2.5:7b-instruct`).
 
 **File da scaricare a mano in `dataset/`:**
 - `italy-*.osm.pbf` (o `centro-*.osm.pbf`) da Geofabrik;
@@ -430,4 +526,4 @@ make serve               # http://127.0.0.1:8765
 
 **Determinismo:** con gli stessi dati in ingresso, il clustering e la previsione sono deterministici (`random_state = 0`). Rilanciando `make previsioni` si ottiene un `previsioni.json` identico.
 
-**Dipendenze principali:** numpy, pandas, geopandas, pyogrio, shapely, pyproj, osmium, scikit-learn 1.9.
+**Dipendenze principali:** numpy, pandas, geopandas, pyogrio, shapely, pyproj, osmium, scikit-learn 1.9. Il server dell'assistente usa la libreria standard per HTTP e chiamate all'LLM, più numpy, pandas e shapely (già richiesti) per i dati.
