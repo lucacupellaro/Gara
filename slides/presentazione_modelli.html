@@ -236,6 +236,26 @@ table.src td.ver { font: 500 14px/1.5 var(--mono); letter-spacing: .08em; text-t
 .metab.mt th { padding-left: 8px; }
 .metab.mt td:nth-child(2) { color: var(--fire); }
 .metab tr.hl td { color: var(--cream); }
+
+/* === 09 KPI · 10 COSTI ==================================================== */
+.kpi-why { max-width: 1500px; margin-top: 26px; }
+.stats .stat .tag { align-self: flex-start; }
+.stat-v.sm { font-size: 150px; }
+.stat-sub { display: flex; flex-direction: column; gap: 6px; font-size: 19px; line-height: 1.38; color: var(--cream-2); }
+.stat-sub b { color: var(--cream); font-weight: 600; }
+.stat .target { font: 500 13px/1.5 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--fire); }
+.cost-hero { display: flex; align-items: baseline; gap: 28px; margin-top: 18px; }
+.cost-hero .stat-v { font-size: 150px; }
+.cost-hero .stat-l { font-size: 27px; color: var(--cream-2); max-width: 760px; }
+.metab.cost td { font-size: 19px; padding: 13px 0 13px 10px; }
+.metab.cost th { padding-left: 10px; }
+.metab.cost td:first-child { font-family: var(--barlow); font-size: 20px; color: var(--cream); }
+.metab.cost tr.best td:first-child { color: var(--fire); }
+.metab.cost tr.best td:first-child::after { content: ""; }
+.tok { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 28px; margin-bottom: 26px; }
+.tok div { border-top: 1px solid var(--hair); padding-top: 12px; }
+.tok b { display: block; font: 700 40px/1.1 var(--barlow); color: var(--cream); }
+.tok span { font: 500 12px/1.5 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--cream-3); }
 </style>
 </head>
 <body>
@@ -243,7 +263,7 @@ table.src td.ver { font: 500 14px/1.5 var(--mono); letter-spacing: .08em; text-t
 
 <!-- ============================== 01 COPERTINA ============================== -->
 <section class="fire cover" data-label="Copertina">
-  <div class="num" data-anim="in">01 / 08</div>
+  <div class="num" data-anim="in">01 / 10</div>
   <div>
     <div class="kicker" data-anim="up">Lazio · OMI 2017–2026 · 1.518 zone, 378 Comuni</div>
     <h1 data-anim="up" data-d="1">home tracking analyzer</h1>
@@ -254,7 +274,7 @@ table.src td.ver { font: 500 14px/1.5 var(--mono); letter-spacing: .08em; text-t
 
 <!-- ============================== 02 PRODOTTO ============================== -->
 <section data-label="Prodotto">
-  <div class="chrome"><span>Il prodotto</span><span>02 / 08</span></div>
+  <div class="chrome"><span>Il prodotto</span><span>02 / 10</span></div>
   <div class="kicker" data-anim="up">Home Tracking Analyzer · cosa fa</div>
   <h2 data-anim="up" data-d="1" style="text-wrap: balance">ti aiuta a decidere dove acquistare un immobile nel lazio</h2>
   <ul class="feats">
@@ -270,7 +290,7 @@ table.src td.ver { font: 500 14px/1.5 var(--mono); letter-spacing: .08em; text-t
 
 <!-- ============================== 04 CLUSTERING ============================== -->
 <section data-label="Clustering">
-  <div class="chrome"><span>Modello 1 · Clustering delle zone OMI</span><span>03 / 08</span></div>
+  <div class="chrome"><span>Modello 1 · Clustering delle zone OMI</span><span>03 / 10</span></div>
   <div class="kicker" data-anim="up">1 · creazione dei cluster · K-means su tre blocchi pesati</div>
   <h2 data-anim="up" data-d="1">raggruppare le zone secondo le fonti</h2>
   <div class="split">
@@ -311,7 +331,7 @@ table.src td.ver { font: 500 14px/1.5 var(--mono); letter-spacing: .08em; text-t
 
 <!-- ============================== 05 CLUSTERING: SILHOUETTE ============================== -->
 <section data-label="Clustering · silhouette">
-  <div class="chrome"><span>Modello 1 · Clustering · scelta di k</span><span>04 / 08</span></div>
+  <div class="chrome"><span>Modello 1 · Clustering · scelta di k</span><span>04 / 10</span></div>
   <div class="kicker" data-anim="up">2 · metodo della silhouette · k ∈ [4, 8]</div>
   <h2 data-anim="up" data-d="1">quanti cluster? lo decide la silhouette</h2>
   <div class="split2">
@@ -345,7 +365,7 @@ table.src td.ver { font: 500 14px/1.5 var(--mono); letter-spacing: .08em; text-t
 
 <!-- ============================== 05 PREVISIONE: MODELLO ============================== -->
 <section data-label="Previsione · modello">
-  <div class="chrome"><span>Modello 2 · Previsione del prezzo al m²</span><span>05 / 08</span></div>
+  <div class="chrome"><span>Modello 2 · Previsione del prezzo al m²</span><span>05 / 10</span></div>
   <div class="kicker" data-anim="up">Modello usato · scikit-learn · loss quantile + bande conformal (CQR)</div>
   <h2 data-anim="up" data-d="1">HistGradientBoostingRegressor</h2>
   <div class="cols3" style="grid-template-columns: 1fr 1.1fr 1.05fr">
@@ -391,7 +411,7 @@ table.src td.ver { font: 500 14px/1.5 var(--mono); letter-spacing: .08em; text-t
 
 <!-- ============================== 06 PREVISIONE: VALIDAZIONE ============================== -->
 <section data-label="Previsione · validazione">
-  <div class="chrome"><span>Modello 2 · Validazione</span><span>06 / 08</span></div>
+  <div class="chrome"><span>Modello 2 · Validazione</span><span>06 / 10</span></div>
   <div class="kicker" data-anim="up">Backtest: stima fino al 2023-S1, verifica sui 6 semestri successivi</div>
   <h2 data-anim="up" data-d="1">meglio del prezzo costante da un anno in su</h2>
   <div class="why top" data-anim="up" data-d="2" style="margin-top:34px;max-width:1700px"><h4>La previsione nel prodotto</h4>
@@ -429,7 +449,7 @@ table.src td.ver { font: 500 14px/1.5 var(--mono); letter-spacing: .08em; text-t
 
 <!-- ============================== 07 ASSISTENTE ============================== -->
 <section data-label="Assistente LLM">
-  <div class="chrome"><span>Modello 3 · Assistente con LLM</span><span>07 / 08</span></div>
+  <div class="chrome"><span>Modello 3 · Assistente con LLM</span><span>07 / 10</span></div>
   <div class="kicker" data-anim="up">Tool calling · API compatibile OpenAI</div>
   <h2 data-anim="up" data-d="1">l'llm non risponde a memoria: chiama i dati</h2>
   <div class="flow">
@@ -437,7 +457,7 @@ table.src td.ver { font: 500 14px/1.5 var(--mono); letter-spacing: .08em; text-t
     <div class="arrow" data-anim="in" data-d="2">→</div>
     <div class="node" data-anim="up" data-d="3"><h3>server</h3><p>POST /api/chat; aggiunge il prompt di sistema; la chiave resta sul server</p><span class="mono">server/app.py</span></div>
     <div class="arrow" data-anim="in" data-d="3">⇄</div>
-    <div class="node hot" data-anim="up" data-d="4"><h3>llm</h3><p>DeepSeek (deepseek-chat) o modello locale (Qwen2.5 7B via Ollama); al massimo 8 passi, circa 16.000 token per domanda</p><span class="mono">server/llm.py</span></div>
+    <div class="node hot" data-anim="up" data-d="4"><h3>llm</h3><p>DeepSeek (deepseek-flash) o modello locale (Qwen2.5 7B via Ollama); al massimo 8 passi, circa 15.000 token per domanda</p><span class="mono">server/llm.py</span></div>
     <div class="arrow" data-anim="in" data-d="4">⇄</div>
     <div class="node" data-anim="up" data-d="5"><h3>13 tool</h3><p>Leggono i dati e restituiscono JSON compatto, massimo 14.000 caratteri</p><span class="mono">server/tools.py</span></div>
   </div>
@@ -463,7 +483,7 @@ table.src td.ver { font: 500 14px/1.5 var(--mono); letter-spacing: .08em; text-t
 
 <!-- ============================== 08 CHIUSURA ============================== -->
 <section class="fire close" data-label="Chiusura">
-  <div class="num" data-anim="in">08 / 08</div>
+  <div class="num" data-anim="in">08 / 10</div>
   <div>
     <div class="rule" data-anim="in" style="margin-bottom:28px"></div>
     <div class="display" data-anim="up" data-d="1">le zone seguono la loro provincia</div>
@@ -473,6 +493,81 @@ table.src td.ver { font: 500 14px/1.5 var(--mono); letter-spacing: .08em; text-t
     <p><b>Affidabilità fino a 3 anni</b>Con 19 semestri di storia gli orizzonti a 4 e 5 anni non sono verificabili</p>
     <p><b>Territorio statico</b>Rischi e servizi sono una fotografia: descrivono le zone, non ne prevedono la dinamica</p>
   </div>
+</section>
+
+<!-- ============================== 09 KPI ============================== -->
+<section data-label="KPI">
+  <div class="chrome"><span>KPI · tre indicatori, uno per componente</span><span>09 / 10</span></div>
+  <div class="kicker" data-anim="up">Assistente LLM · ricalcolo dei dati · modello di previsione</div>
+  <h2 data-anim="up" data-d="1">come misuriamo se il sistema funziona</h2>
+  <div class="stats">
+    <div class="stat" data-anim="up" data-d="2">
+      <span class="tag">KPI 1 · Assistente LLM</span>
+      <div class="stat-v sm">≥95<small>%</small></div>
+      <div class="stat-l">numeri delle risposte ancorati ai dati</div>
+      <div class="stat-sub">
+        <span>Quota dei numeri nella risposta che compaiono nei risultati dei tool chiamati. Misura il <b>grounding</b> (vincolo 2)</span>
+        <span>Oggi: <b>5,2 s</b> e <b>2 ricerche</b> per domanda in mediana, ogni tool loggato con parametri e fonte</span>
+      </div>
+      <span class="target">Obiettivo · controllo automatico da attivare</span>
+    </div>
+    <div class="stat" data-anim="up" data-d="3">
+      <span class="tag">KPI 2 · Ricalcolo dei dati</span>
+      <div class="stat-v sm">4,5<small> min</small></div>
+      <div class="stat-l">per rigenerare tutti i dati derivati</div>
+      <div class="stat-sub">
+        <span><b>99,3%</b> delle zone con indicatori completi dopo la pulizia (1.507 su 1.518), <b>0 errori</b> (vincolo 3)</span>
+        <span>Output deterministico: cluster e previsioni identici al byte a ogni ricalcolo</span>
+      </div>
+      <span class="target">Misurato · obiettivo &lt; 10 min, ≥ 98% complete</span>
+    </div>
+    <div class="stat" data-anim="up" data-d="4">
+      <span class="tag">KPI 3 · Previsione</span>
+      <div class="stat-v sm">−18<small>%</small></div>
+      <div class="stat-l">errore rispetto al prezzo costante, a 3 anni</div>
+      <div class="stat-sub">
+        <span>MAPE <b>8,0%</b> contro <b>9,8%</b> della previsione "il prezzo resta uguale", su 1.167 zone</span>
+        <span>La banda all'80% contiene davvero l'<b>83–87%</b> dei prezzi reali. A 6 mesi nessun vantaggio (3,3% contro 3,2%)</span>
+      </div>
+      <span class="target">Misurato · backtest 2023–2026</span>
+    </div>
+  </div>
+  <div class="foot"><span>MAPE = errore percentuale assoluto medio · KPI 2 misurato su i7-14700HX, 32 GB</span><span>Documentazione, sezioni 6.7, 9.1, 9.2</span></div>
+</section>
+
+<!-- ============================== 10 COSTI ============================== -->
+<section data-label="Costi">
+  <div class="chrome"><span>Sostenibilità · 10.000 domande al giorno</span><span>10 / 10</span></div>
+  <div class="kicker" data-anim="up">Costi operativi · consumo di token · latenza · colli di bottiglia</div>
+  <h2 data-anim="up" data-d="1">paghiamo solo l'llm, il resto è pre-calcolato</h2>
+  <div class="cost-hero" data-anim="up" data-d="2">
+    <div class="stat-v">≈ 13<small> $/giorno</small></div>
+    <div class="stat-l">circa 400 $ al mese con DeepSeek Flash, 0,13 centesimi per domanda (scenario di riferimento)</div>
+  </div>
+  <div class="split2" style="margin-top:24px; gap:80px">
+    <div data-anim="in" data-d="3">
+      <div class="tok">
+        <div><b>14.785</b><span>token input / domanda</span></div>
+        <div><b>660</b><span>token output / domanda</span></div>
+        <div><b>148 M + 6,6 M</b><span>token al giorno</span></div>
+      </div>
+      <table class="metab cost">
+        <tr><th>Scenario · 10.000 domande/giorno</th><th>$ / giorno</th><th>$ / mese</th></tr>
+        <tr class="best"><td>Flash · 75% cache · 30% in punta</td><td>12,8</td><td>384</td></tr>
+        <tr><td>Flash · cache misurata 63%</td><td>15,2</td><td>457</td></tr>
+        <tr><td>Flash · senza cache</td><td>34,0</td><td>1.019</td></tr>
+        <tr><td>V4-Pro · 75% cache</td><td>51,9</td><td>1.556</td></tr>
+      </table>
+      <p class="cap" style="margin-top:14px">Prezzi ufficiali DeepSeek al 3/12/2026, $ per milione di token (Flash fuori punta): input in cache 0,003 · input nuovo 0,15 · output 0,60; in punta il doppio</p>
+    </div>
+    <div class="notes" data-anim="in" data-d="4">
+      <div class="note"><h4>Dati derivati: costo marginale zero</h4><p>Pipeline completa in 4,5 minuti, 2 volte l'anno. Previsioni e cluster sono JSON già calcolati: servirli costa come una pagina web, anche con 10.000 utenti</p></div>
+      <div class="note"><h4>Latenza: 5,2 s mediana, 8,3 s massimo</h4><p>Quasi tutta attesa dell'LLM; i tool rispondono in millisecondi. A 10× la media sono circa 7 domande contemporanee, contro un limite DeepSeek di 2.500</p></div>
+      <div class="note"><h4>Collo di bottiglia: i token di input</h4><p>Prompt e schemi dei 13 tool, circa 3.300 token, viaggiano a ogni chiamata e ogni ricerca è un giro in più. Rimedi: cache dei prefissi, tool più compatti, ricerche combinate</p></div>
+      <div class="note"><h4>Perché questa architettura</h4><p>Tool deterministici invece di risposte a memoria: ogni numero è tracciabile. Fornitore configurabile: DeepSeek o modello locale senza cambiare codice</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>Stima ricalcolabile dal log con <b>make costi</b> · token misurati su domande reali</span><span>Documentazione, sezione 9</span></div>
 </section>
 
 </deck-stage>

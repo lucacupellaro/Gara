@@ -455,7 +455,7 @@ La configurazione è in `llm.env` nella cartella del progetto (modello in `llm.e
 |---|---|---|
 | `LLM_PROVIDER` | `deepseek` (default se c'è la chiave) | `local` |
 | `LLM_BASE_URL` | `https://api.deepseek.com/v1` | `http://localhost:11434/v1` (Ollama) |
-| `LLM_MODEL` | `deepseek-chat` | `qwen2.5:7b-instruct` |
+| `LLM_MODEL` | `deepseek-flash` (V4.1-Flash; in alternativa `deepseek-v4-pro`) | `qwen2.5:7b-instruct` |
 | chiave | `DEEPSEEK_API_KEY` | `LLM_API_KEY`, se il server la richiede |
 
 In locale va bene qualunque server con API compatibile OpenAI e supporto ai tool: Ollama, llama.cpp (`llama-server --jinja`), vLLM, LM Studio. Serve un modello addestrato al tool calling.
@@ -555,8 +555,8 @@ Per 10.000 domande al giorno, con i valori mediani: **147,8 milioni di token di 
 | `deepseek-v4-pro`, in punta | 0,044 | 1,32 | 3,96 |
 
 - **Ore di punta:** 01–04 e 06–10 UTC, dal lunedì al venerdì; costano il doppio. In Italia la fascia 06–10 UTC è la mattina (7–11 d'inverno, 8–12 d'estate), quando gli utenti sono attivi. Si ipotizza quindi il **30% del traffico in punta**.
-- **Cache:** DeepSeek mette in cache automaticamente la parte iniziale di una richiesta già vista: prompt di sistema e tool sempre, e dentro la stessa domanda il contesto delle chiamate precedenti. Si stima il **75% dell'input in cache**. Il valore va confermato con i nuovi campi del log: `make costi` lo misura appena ci sono domande registrate con questi campi.
-- **Nome del modello:** il nome `deepseek-chat` usato dalla configurazione non compare più nel listino ma è ancora accettato. Si assume che sia servito come `deepseek-flash`; conviene impostare `LLM_MODEL=deepseek-flash` in `llm.env`.
+- **Cache:** DeepSeek mette in cache automaticamente la parte iniziale di una richiesta già vista: prompt di sistema e tool sempre, e dentro la stessa domanda il contesto delle chiamate precedenti. Si stima il **75% dell'input in cache**. La prima domanda misurata con `deepseek-flash` (3 chiamate, 11.989 token di input) ne ha avuti in cache 7.552, cioè il **63%**: con questo valore lo scenario di riferimento sale a circa **15 $ al giorno e 457 $ al mese**. Una sola domanda non basta: `make costi` usa da solo la percentuale misurata su tutte le domande nuove del log.
+- **Modello:** il progetto usa `deepseek-flash` (V4.1-Flash), il default in `server/llm.py`. Le 8 domande misurate in 9.2 sono state fatte con il vecchio nome `deepseek-chat`, ormai assente dal listino.
 
 **Costo per 10.000 domande al giorno** (`make costi`, 30 giorni al mese):
 

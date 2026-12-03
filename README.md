@@ -48,7 +48,7 @@ L'LLM non risponde a memoria: chiama 13 tool che interrogano i dati del progetto
 la mappa (inquadrare comuni o zone, accendere i layer di servizi e rischi).
 
 - **Server:** `server/app.py` serve il sito e l'API `/api/chat`; la chiave resta sul server.
-- **Modello:** DeepSeek (`deepseek-chat`) oppure un LLM locale con API compatibile OpenAI (Ollama, llama.cpp, vLLM). Configurazione in `llm.env` (modello in `llm.env.example`).
+- **Modello:** DeepSeek (`deepseek-flash`) oppure un LLM locale con API compatibile OpenAI (Ollama, llama.cpp, vLLM). Configurazione in `llm.env` (modello in `llm.env.example`).
 - **Report:** il pulsante *Report* nella chat scarica un PDF (LaTeX, `server/report_template.tex`) con domande, termini di ricerca, cosa è stato trovato e fonti; serve `pdflatex`.
 - **Grounding e costi:** ogni domanda è registrata in `logs/assistente.jsonl` con tool, argomenti, fonti e token.
 

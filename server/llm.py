@@ -6,7 +6,7 @@ Configurazione (variabili d'ambiente o file llm.env nella root del progetto):
   LLM_PROVIDER   deepseek | local                      (default: deepseek se c'e' DEEPSEEK_API_KEY, altrimenti local)
   DEEPSEEK_API_KEY  chiave DeepSeek
   LLM_BASE_URL   default deepseek: https://api.deepseek.com/v1 · local: http://localhost:11434/v1 (Ollama)
-  LLM_MODEL      default deepseek: deepseek-chat · local: qwen2.5:7b-instruct
+  LLM_MODEL      default deepseek: deepseek-flash · local: qwen2.5:7b-instruct
   LLM_API_KEY    chiave per server locali che la richiedono (opzionale)
   LLM_TIMEOUT    secondi (default 120)
 """
@@ -36,7 +36,7 @@ def config():
     provider = os.environ.get("LLM_PROVIDER") or ("deepseek" if os.environ.get("DEEPSEEK_API_KEY") else "local")
     if provider == "deepseek":
         base = os.environ.get("LLM_BASE_URL", "https://api.deepseek.com/v1")
-        model = os.environ.get("LLM_MODEL", "deepseek-chat")
+        model = os.environ.get("LLM_MODEL", "deepseek-flash")
         key = os.environ.get("DEEPSEEK_API_KEY", "")
     else:
         base = os.environ.get("LLM_BASE_URL", "http://localhost:11434/v1")
