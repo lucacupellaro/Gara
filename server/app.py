@@ -68,12 +68,15 @@ def run_chat(history):
     for m in history[-12:]:
         if m.get("role") in ("user", "assistant") and isinstance(m.get("content"), str):
             msgs.append({"role": m["role"], "content": m["content"][:4000]})
-    actions, log, usage = [], [], {"prompt_tokens": 0, "completion_tokens": 0}
+    # prompt_cache_hit/miss_tokens: restituiti da DeepSeek (cache automatica dei prefissi), servono per la stima dei costi
+    actions, log, usage = [], [], {"prompt_tokens": 0, "completion_tokens": 0, "prompt_cache_hit_tokens": 0,
+                                   "prompt_cache_miss_tokens": 0, "llm_calls": 0}
     reply = None
     for _ in range(MAX_STEPS):
         resp = llm.chat_completion(cfg, msgs, tools.SCHEMAS)
         for k in usage:
             usage[k] += (resp.get("usage") or {}).get(k, 0) or 0
+        usage["llm_calls"] += 1
         msg = resp["choices"][0]["message"]
         calls = msg.get("tool_calls") or []
         if not calls:

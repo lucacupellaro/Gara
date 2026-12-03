@@ -28,7 +28,7 @@ CLUSTER_OUT := $(WEB)/cluster_zone.json
 PRICES_OUT  := $(WEB)/omi.json
 PREV_OUT    := $(WEB)/previsioni.json
 
-.PHONY: all help venv omi omi-plan omi-test osm territorio cluster prices previsioni data serve serve-static serve-public llm-test status clean clean-all
+.PHONY: all help venv omi omi-plan omi-test osm territorio cluster prices previsioni data serve serve-static serve-public llm-test costi status clean clean-all
 
 all: data  ## prepara tutti i dati della web app
 
@@ -108,6 +108,9 @@ llm.env:
 
 llm-test:  ## prova l'assistente da terminale con una domanda (Q="...")
 	$(PY) server/ask.py "$(or $(Q),Quanto costa una casa a Frascati?)"
+
+costi:  ## stima dei costi dell'assistente per 10.000 richieste/giorno dal log (N=...)
+	$(PY_SYS) server/costi.py --richieste $(or $(N),10000)
 
 serve-public:  ## come serve, ma raggiungibile dalla rete locale (HOST=0.0.0.0)
 	$(MAKE) serve HOST=0.0.0.0

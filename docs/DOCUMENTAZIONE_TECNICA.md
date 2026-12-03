@@ -11,9 +11,10 @@ Stato al 3 dicembre 2026, ramo `webapp-previsioni`, più l'assistente LLM.
 6. [Previsione del prezzo al m²](#6-previsione-del-prezzo-al-m²)
 7. [Web app](#7-web-app)
 8. [Assistente LLM](#8-assistente-llm)
-9. [Limiti noti](#9-limiti-noti)
-10. [Componenti provati e rimossi](#10-componenti-provati-e-rimossi)
-11. [Riprodurre i risultati](#11-riprodurre-i-risultati)
+9. [Costi operativi e scelte di architettura](#9-costi-operativi-e-scelte-di-architettura)
+10. [Limiti noti](#10-limiti-noti)
+11. [Componenti provati e rimossi](#11-componenti-provati-e-rimossi)
+12. [Riprodurre i risultati](#12-riprodurre-i-risultati)
 
 ---
 
@@ -135,7 +136,7 @@ Comandi: `make data` esegue i passi 2–6, saltando quelli già aggiornati; `mak
 
 **Obiettivo:** raggruppare zone e Comuni che si somigliano contemporaneamente per **mercato**, **rischio** e **servizi**, e dare a ogni gruppo un'etichetta leggibile.
 
-**Cosa usa la web app:** solo il clustering delle **zone OMI con k = 6**, fissato con `--unit zone --k 6`. Il clustering dei Comuni (k = 4) resta descritto qui come analisi, ma non è più generato da `make data` né mostrato nella mappa (sezione 10). Lo script lo produce ancora con `--unit comuni`.
+**Cosa usa la web app:** solo il clustering delle **zone OMI con k = 6**, fissato con `--unit zone --k 6`. Il clustering dei Comuni (k = 4) resta descritto qui come analisi, ma non è più generato da `make data` né mostrato nella mappa (sezione 11). Lo script lo produce ancora con `--unit comuni`.
 
 ### 5.1 Variabili (19, in tre blocchi)
 
@@ -463,9 +464,9 @@ In locale va bene qualunque server con API compatibile OpenAI e supporto ai tool
 
 ### 8.6 Tracciabilità e costi
 
-Ogni domanda è registrata in `logs/assistente.jsonl` (escluso da git) con data e ora, domanda, risposta, modello, tool chiamati con argomenti e fonti, eventuali errori, token e secondi. Così si può verificare da quali dati viene ogni risposta. Nell'interfaccia, sotto ogni risposta, "N ricerche nei dati" elenca i tool usati, con modello, secondi e token.
+Ogni domanda è registrata in `logs/assistente.jsonl` (escluso da git) con data e ora, domanda, risposta, modello, tool chiamati con argomenti, fonti ed esito, eventuali errori, secondi e token: input, output, input in cache e non in cache (campi `prompt_cache_hit_tokens` e `prompt_cache_miss_tokens` restituiti da DeepSeek) e numero di chiamate all'LLM. Così si può verificare da quali dati viene ogni risposta. Nell'interfaccia, sotto ogni risposta, "N ricerche nei dati" elenca i tool usati, con modello, secondi e token.
 
-Con DeepSeek una domanda tipica usa circa **16.000 token**, soprattutto di input: gli schemi dei tool e i risultati vengono rimandati a ogni passo.
+Con DeepSeek una domanda tipica usa circa **15.000 token**, quasi tutti di input. La stima dei costi è nella sezione 9.
 
 ### 8.7 Report della conversazione
 
@@ -484,7 +485,115 @@ Il pulsante **Report** nell'intestazione della chat (attivo dopo la prima rispos
 
 ---
 
-## 9. Limiti noti
+## 9. Costi operativi e scelte di architettura
+
+Questa sezione risponde al vincolo 4 della traccia: giustificare l'architettura e stimare costi operativi, consumo di token, latenza e colli di bottiglia per **10.000 interrogazioni al giorno**.
+
+Il sistema ha due parti con costi molto diversi:
+
+| Parte | Quando gira | Costo |
+|---|---|---|
+| **Dati derivati**: quotazioni, indicatori, cluster, previsioni | offline, una volta ogni aggiornamento delle fonti | qualche minuto di CPU; non dipende dal numero di utenti |
+| **Assistente LLM** | a ogni domanda | token pagati a DeepSeek; cresce con il numero di domande |
+
+La mappa, le schede, i cluster e le previsioni sono file JSON statici: servirli costa come servire una pagina web, anche con 10.000 utenti.
+
+### 9.1 Dati derivati: come si calcolano e quanto costano
+
+Ogni dato mostrato dal sito è calcolato prima, negli script della pipeline (sezione 3), e salvato in `webapp/data/` o in `dataset/derived/`. Il sito e l'assistente leggono solo questi file.
+
+| Passo | Come si calcola | Output | Tempo (reale) | CPU | Quando si rifà |
+|---|---|---|---|---|---|
+| Quotazioni (`webapp/build_data.py`) | legge `omi.sqlite`; per ogni zona, tipologia, stato e semestre scrive minimo e massimo; marca lo stato prevalente; semplifica i perimetri (Douglas-Peucker, 4 m) | `omi.json` 5,3 MB, `zones.geojson` 8,8 MB | 2,9 s | 2,7 s | ogni semestre OMI |
+| Estrazione OSM (`scripts/extract_osm_lazio.py`) | una passata sul file `.pbf` dell'Italia (2,2 GB) con osmium: ricostruisce i poligoni dei confini comunali (`admin_level=8`) e prende i servizi delle 18 categorie in un riquadro con 20 km di margine; le aree diventano il loro centroide | confini 4,2 MB, servizi 2,8 MB (CSV) | 104,5 s | 171 s | quando si aggiorna l'estratto OSM |
+| Indicatori territoriali (`scripts/build_territorio.py`) | in UTM 33N (EPSG:32633): intersezione dei poligoni ISPRA con Comuni e zone (% di superficie, numero di aree), distanza dal punto di riferimento all'area o al servizio più vicino (indice spaziale STRtree), conteggio dei servizi; unione con la classificazione sismica per codice ISTAT; semplificazione dei layer a 12 m | `territorio.json` 0,5 MB, `layers/` 18 MB, 2 CSV di indicatori | 118,9 s | 121 s | quando cambiano ISPRA, OSM o la classificazione sismica |
+| Clustering (`scripts/cluster_territorio.py`) | 19 variabili in 3 blocchi, winsorizzazione, z-score, pesi per blocco, K-means con k = 6 (sezione 5) | `cluster_zone.json` 0,2 MB | 1,3 s | 11 s | dopo quotazioni o indicatori |
+| Previsioni (`pipeline/build_previsioni.py`) | circa 42.000 esempi; 5 modelli di gradient boosting quantile più calibrazione conformal; previsione di tutte le zone e mediana per Comune (sezione 6) | `previsioni.json` 0,5 MB | 33,2 s | 612 s (multi-thread) | ogni semestre OMI |
+| Caricamento dei dati nel server dell'assistente | legge CSV, confini e servizi in memoria e costruisce gli indici | — | 1,1 s | 4 s | a ogni avvio del server |
+
+Misure del 3/12/2026 su un portatile con Intel Core i7-14700HX (28 thread) e 32 GB di RAM.
+
+- **Totale:** circa **4,5 minuti** di tempo reale per rifare tutto, di cui quasi 4 per OSM e indicatori territoriali.
+- **Memoria:** il picco è l'estrazione OSM, con circa **8,4 GB**, perché ricostruisce i poligoni dei confini dall'Italia intera. Con l'estratto `centro-*.osm.pbf` (371 MB) basta molta meno memoria. Gli altri passi stanno sotto questo picco.
+- **Escluso:** il download OMI (`make omi`), che dipende dal limite di richieste del servizio GEOPOI e dura ore. Si fa una volta e poi riprende solo i semestri nuovi.
+- **Frequenza:** le quotazioni OMI escono ogni 6 mesi, quindi l'intera pipeline gira **2 volte l'anno**: meno di 10 minuti di CPU all'anno, costo praticamente nullo.
+- **Determinismo:** rieseguendo la pipeline con gli stessi dati, `cluster_zone.json` e `previsioni.json` sono identici al byte; in `omi.json` e `territorio.json` cambia solo la data di generazione.
+
+**Il modello di previsione non pesa sui costi di esercizio:**
+- si allena offline, in circa 33 secondi, solo quando arrivano nuovi dati OMI;
+- le previsioni sono già calcolate in `previsioni.json`, e rispondere a una richiesta è una lettura da file, quindi il costo è zero con 10 o con 10.000 richieste;
+- il suo unico costo in token sono le poche centinaia di token del risultato che l'LLM legge quando chiama `previsione_prezzi`, già compresi nella stima della sezione 9.2.
+
+Lo stesso vale per il clustering. Il report PDF (sezione 8.7) costa circa 1 secondo di CPU ed è generato solo quando l'utente lo chiede.
+
+### 9.2 Assistente: consumo di token
+
+Misurato sulle 8 domande vere fatte a DeepSeek il 3/12/2026, registrate in `logs/assistente.jsonl`:
+
+| Domanda | Ricerche | Token input | Token output | Secondi |
+|---|---|---|---|---|
+| senza ricerche (es. "cosa puoi fare") | 0 | 3.348 | 472 | 3,1 |
+| con 1 ricerca | 1 | 8.481 | 452 | 3,6 |
+| tipica, con 2–3 ricerche | 2–3 | 14.500–17.500 | 580–1.090 | 4,6–8,3 |
+| **mediana** | **2** | **14.785** | **660** | **5,2** |
+
+**Perché l'input pesa 20 volte l'output**
+- Ogni chiamata all'LLM rimanda il prompt di sistema e gli schemi dei 13 tool, circa 3.300 token in tutto.
+- Ogni ricerca aggiunge una chiamata, che rimanda tutto il contesto più il risultato appena ottenuto. Una domanda con 2 ricerche fa 3 chiamate.
+
+Per 10.000 domande al giorno, con i valori mediani: **147,8 milioni di token di input** e **6,6 milioni di token di output** al giorno.
+
+### 9.3 Assistente: costo con DeepSeek
+
+**Prezzi** in $ per milione di token, dalla pagina ufficiale (<https://api-docs.deepseek.com/quick_start/pricing>, letta il 3/12/2026):
+
+| Modello | Input in cache | Input non in cache | Output |
+|---|---|---|---|
+| `deepseek-flash` (V4.1-Flash), fuori punta | 0,003 | 0,15 | 0,60 |
+| `deepseek-flash`, in punta | 0,006 | 0,30 | 1,20 |
+| `deepseek-v4-pro`, fuori punta | 0,022 | 0,66 | 1,98 |
+| `deepseek-v4-pro`, in punta | 0,044 | 1,32 | 3,96 |
+
+- **Ore di punta:** 01–04 e 06–10 UTC, dal lunedì al venerdì; costano il doppio. In Italia la fascia 06–10 UTC è la mattina (7–11 d'inverno, 8–12 d'estate), quando gli utenti sono attivi. Si ipotizza quindi il **30% del traffico in punta**.
+- **Cache:** DeepSeek mette in cache automaticamente la parte iniziale di una richiesta già vista: prompt di sistema e tool sempre, e dentro la stessa domanda il contesto delle chiamate precedenti. Si stima il **75% dell'input in cache**. Il valore va confermato con i nuovi campi del log: `make costi` lo misura appena ci sono domande registrate con questi campi.
+- **Nome del modello:** il nome `deepseek-chat` usato dalla configurazione non compare più nel listino ma è ancora accettato. Si assume che sia servito come `deepseek-flash`; conviene impostare `LLM_MODEL=deepseek-flash` in `llm.env`.
+
+**Costo per 10.000 domande al giorno** (`make costi`, 30 giorni al mese):
+
+| Scenario | $ al giorno | $ al mese | Cent per domanda |
+|---|---|---|---|
+| **Flash, 75% in cache, 30% in punta (scenario di riferimento)** | **12,8** | **384** | **0,13** |
+| Flash, senza cache, 30% in punta (pessimista) | 34,0 | 1.019 | 0,34 |
+| Flash, 75% in cache, tutto fuori punta (ottimista) | 9,8 | 295 | 0,10 |
+| V4-Pro, 75% in cache, 30% in punta | 51,9 | 1.556 | 0,52 |
+| V4-Pro, senza cache, 30% in punta | 143,8 | 4.315 | 1,44 |
+
+Nello scenario di riferimento il costo si divide circa così: 55% input non in cache, 40% output, meno del 5% input in cache. Su un anno sono circa **4.700 $** con Flash.
+
+**Alternativa locale.** Con un LLM open-weights servito in casa (ad esempio Qwen2.5 7B con Ollama o vLLM) non si pagano token, ma servono una o più GPU dedicate. I modelli piccoli sbagliano più spesso la scelta dei tool. Ha senso se i dati non devono uscire dall'ente. Per 10.000 domande al giorno, i circa 384 $ al mese di DeepSeek Flash sono dello stesso ordine del noleggio di una sola GPU, senza doverla gestire. Il modello locale non è stato misurato nel progetto: il confronto va fatto con le stesse domande e `make llm-test`.
+
+### 9.4 Latenza e colli di bottiglia
+
+- **Latenza:** mediana 5,2 secondi per domanda, massimo 8,3. Quasi tutta è attesa dell'LLM: i tool rispondono in millisecondi perché i dati sono in memoria. Ogni ricerca aggiunge una chiamata, circa 1,5–2 secondi.
+- **Carico:** 10.000 domande al giorno sono in media 0,12 al secondo. Con un picco 10 volte la media, circa 1,2 domande al secondo, ci sono circa 7 domande in corso contemporaneamente. Il limite di concorrenza di DeepSeek Flash è 2.500, e il server multi-thread regge senza problemi; per più istanze basta replicare il server, che non ha stato.
+- **Collo di bottiglia 1, token di input:** prompt e schemi dei tool sono rimandati a ogni chiamata. Si riducono accorciando le descrizioni dei tool, restituendo risultati più compatti (oggi troncati a 14.000 caratteri) e sfruttando la cache, mettendo prima le parti fisse e poi quelle variabili.
+- **Collo di bottiglia 2, numero di chiamate:** ogni ricerca è un giro in più con l'LLM, quindi più costo e più latenza. Il tool `cerca_comuni`, che combina più criteri in una sola chiamata, va in questa direzione.
+- **Collo di bottiglia 3, dipendenza dal fornitore:** prezzi e nomi dei modelli cambiano (DeepSeek ha già ritirato dei nomi di modello). La configurazione in `llm.env` permette di cambiare fornitore o passare a un modello locale senza toccare il codice.
+
+### 9.5 Perché questa architettura
+
+| Scelta | Alternativa scartata | Motivo |
+|---|---|---|
+| Dati pre-calcolati in JSON statici | database e API per ogni richiesta | i dati cambiano 2 volte l'anno: calcolarli prima costa minuti all'anno e rende la mappa veloce e gratuita da servire |
+| LLM con tool che leggono i dati del progetto | LLM che risponde a memoria, o RAG su documenti | ogni numero viene da una funzione deterministica sui dati sorgente e la risposta è tracciabile (vincolo 2); i dati sono tabellari, quindi una funzione è più precisa di una ricerca testuale |
+| API compatibile OpenAI, fornitore configurabile | SDK legato a un solo fornitore | lo stesso codice funziona con DeepSeek e con modelli locali (Ollama, vLLM, llama.cpp) |
+| DeepSeek Flash | modelli più grandi, come V4-Pro | il compito è scegliere i tool e riassumere risultati già calcolati, che non richiede un modello grande; costa circa 4 volte meno di V4-Pro |
+| Server Python con la sola libreria standard | framework web | un solo endpoint; nessuna dipendenza in più; la chiave API resta sul server |
+| Gradient boosting quantile più CQR, offline | modelli di serie storiche o reti neurali | dati tabellari e storia breve; bande di incertezza calibrate; addestramento in 33 secondi (sezione 6) |
+
+---
+
+## 10. Limiti noti
 
 1. **Le quotazioni OMI non sono prezzi di transazione.** Sono intervalli stimati dall'Agenzia delle Entrate e cambiano di rado: il 53% delle variazioni semestrali è zero. Per questo le previsioni crescono o scendono a gradini e il modello fatica a battere il prezzo costante a 6 mesi.
 2. **Storia breve:** 19 semestri. Gli orizzonti di 4 e 5 anni non sono verificabili.
@@ -502,7 +611,7 @@ Il pulsante **Report** nell'intestazione della chat (attivo dopo la prima rispos
 
 ---
 
-## 10. Componenti provati e rimossi
+## 11. Componenti provati e rimossi
 
 Nel corso del lavoro sono stati sviluppati e poi tolti questi componenti. Le fonti elencate qui **non sono usate** dalla versione attuale.
 
@@ -521,7 +630,7 @@ Le versioni precedenti sono recuperabili dalla storia git del ramo `webapp-previ
 
 ---
 
-## 11. Riprodurre i risultati
+## 12. Riprodurre i risultati
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
@@ -530,6 +639,7 @@ make data                # omi.json, territorio, cluster, previsioni
 make serve               # sito + assistente su http://127.0.0.1:8765 (crea llm.env al primo avvio)
 make serve-static        # solo il sito, senza assistente
 make llm-test Q="Quanto costa una casa a Frascati?"   # prova l'assistente da terminale
+make costi               # stima dei costi per 10.000 domande/giorno dal log (N=... per un altro volume)
 ```
 
 Per l'assistente: mettere `DEEPSEEK_API_KEY` in `llm.env`, oppure `LLM_PROVIDER=local` con un server locale avviato (ad esempio `ollama serve` e `ollama pull qwen2.5:7b-instruct`).
