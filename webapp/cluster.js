@@ -130,6 +130,8 @@ function renderClusterDetail(pane) {
     const c = clusterOf(key), vals = d.values[key];
     const title = S.mode === 'cluster_zone' ? zoneName(key) : (() => { const p = comFeat.get(key).feature.properties; return `${p.nome} (${p.prov || ''})`; })();
     pane.append(el('h2', { text: title }));
+    const fc = forecastSection(S.mode === 'cluster_zone' ? pvZone(key) : pvComune(key), null, key);
+    if (fc) pane.append(fc);
     if (c < 0) pane.append(el('p', { class: 'muted', text: 'Non clusterizzato: nessun prezzo residenziale disponibile.' }));
     else {
       const sw = el('span', { class: 'sw' }); sw.style.background = clColor(c);

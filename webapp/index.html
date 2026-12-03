@@ -3,80 +3,100 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>OMI Lazio – esploratore quotazioni immobiliari</title>
+  <title>Lazio · prezzi delle case, rischio e territorio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
-<div class="viz-root" id="app">
-  <header class="topbar">
-    <div class="title">
-      <h1>OMI Lazio</h1>
-      <span class="subtitle">Quotazioni immobiliari per zona OMI · Agenzia delle Entrate</span>
-    </div>
-    <div class="filters" role="group" aria-label="Filtri">
-      <label>Colora la mappa per
-        <select id="f-mode">
+<div class="viz-root shell" id="app">
+  <aside class="sidebar" aria-label="Filtri, legenda e layer">
+    <header class="brand">
+      <span class="brand-name">Lazio</span>
+      <span class="brand-sub">Prezzi delle case, rischio e territorio</span>
+    </header>
+
+    <section class="group filters" role="group" aria-label="Filtri">
+      <label class="field"><span class="group-label">Colora la mappa per</span>
+        <span class="select"><select id="f-mode">
           <option value="zone">Quotazioni OMI (zone)</option>
           <option value="comune">Indicatori territoriali (comuni)</option>
           <option value="cluster_zone">Cluster – zone OMI</option>
           <option value="cluster_comuni">Cluster – comuni</option>
           <option value="none">Niente (solo layer)</option>
-        </select>
+        </select></span>
       </label>
-      <label class="for-comune" hidden>Indicatore <select id="f-ind"></select></label>
-      <label class="for-zone">Destinazione <select id="f-uso"></select></label>
-      <label class="for-zone">Tipologia <select id="f-tip"></select></label>
-      <label class="for-zone">Misura
-        <select id="f-metric">
+      <label class="field for-comune" hidden><span class="group-label">Indicatore</span><span class="select"><select id="f-ind"></select></span></label>
+      <label class="field for-zone"><span class="group-label">Misura</span>
+        <span class="select"><select id="f-metric">
           <option value="sale">Vendita · €/m² (valore medio)</option>
           <option value="rent">Affitto · €/m² al mese (medio)</option>
           <option value="yield">Rendimento lordo · % annuo</option>
           <option value="change">Variazione vendita · %</option>
-          <option value="pred">Previsione vendita · prossimo semestre (modello provvisorio)</option>
-        </select>
+          <option value="pred">Previsione vendita · variazione %</option>
+        </select></span>
       </label>
-      <label id="base-wrap" hidden>rispetto a <select id="f-base"></select></label>
-      <label class="sem for-zone">Semestre
+      <label class="field" id="base-wrap" hidden><span class="group-label">Rispetto a</span><span class="select"><select id="f-base"></select></span></label>
+      <div class="field" id="hor-wrap" hidden><span class="group-label">Orizzonte della previsione, anni</span><div class="seg seg-wide5" id="f-hor" role="tablist" aria-label="Orizzonte in anni"></div></div>
+      <div class="field-row for-zone">
+        <label class="field"><span class="group-label">Destinazione</span><span class="select"><select id="f-uso"></select></span></label>
+        <label class="field"><span class="group-label">Tipologia</span><span class="select"><select id="f-tip"></select></span></label>
+      </div>
+      <label class="field sem for-zone"><span class="group-label">Semestre</span>
         <span class="sem-row"><input type="range" id="f-sem" min="0" max="0" step="1" aria-describedby="sem-label"><output id="sem-label"></output></span>
       </label>
-      <label>Provincia
-        <select id="f-prov">
-          <option value="">Tutto il Lazio</option>
-          <option value="RM">Roma</option>
-          <option value="LT">Latina</option>
-          <option value="FR">Frosinone</option>
-          <option value="VT">Viterbo</option>
-          <option value="RI">Rieti</option>
-        </select>
-      </label>
-      <label>Comune
-        <input id="f-comune" list="comuni-list" placeholder="Cerca e zooma…" autocomplete="off">
-        <datalist id="comuni-list"></datalist>
-      </label>
-      <label class="check for-colored"><span><input type="checkbox" id="f-fit"> adatta colori alla vista</span></label>
-      <button id="theme-btn" type="button" class="ghost" title="Tema: automatico / chiaro / scuro">Tema: auto</button>
-    </div>
-  </header>
-
-  <main class="layout">
-    <div id="map" aria-label="Mappa delle zone OMI del Lazio"></div>
-    <aside class="panel">
-      <div class="kpis" id="kpis" aria-live="polite"></div>
-      <div class="tabs" role="tablist">
-        <button role="tab" id="tab-zone" aria-selected="true" aria-controls="pane-zone">Dettaglio</button>
-        <button role="tab" id="tab-rank" aria-selected="false" aria-controls="pane-rank">Classifica</button>
+      <div class="field-row">
+        <label class="field"><span class="group-label">Provincia</span>
+          <span class="select"><select id="f-prov">
+            <option value="">Tutto il Lazio</option>
+            <option value="RM">Roma</option>
+            <option value="LT">Latina</option>
+            <option value="FR">Frosinone</option>
+            <option value="VT">Viterbo</option>
+            <option value="RI">Rieti</option>
+          </select></span>
+        </label>
+        <label class="field"><span class="group-label">Comune</span>
+          <input id="f-comune" class="input" list="comuni-list" placeholder="Cerca" autocomplete="off">
+          <datalist id="comuni-list"></datalist>
+        </label>
       </div>
-      <section id="pane-zone" class="pane" role="tabpanel"></section>
-      <section id="pane-rank" class="pane" role="tabpanel" hidden></section>
-      <footer class="note" id="note"></footer>
-    </aside>
+      <label class="check for-colored"><input type="checkbox" id="f-fit"> Adatta i colori alla vista</label>
+    </section>
+
+    <section class="group">
+      <div id="legend" class="legend" aria-live="polite"></div>
+    </section>
+
+    <section class="group" id="layers" aria-label="Layer di rischio e servizi"></section>
+
+    <footer class="sources">
+      <button id="theme-btn" type="button" class="ghost" title="Tema: automatico / chiaro / scuro">Tema: auto</button>
+    </footer>
+  </aside>
+
+  <main class="map-wrap">
+    <div id="map" aria-label="Mappa del Lazio"></div>
   </main>
-  <div id="loading" class="loading">Caricamento dati…</div>
+
+  <aside class="panel">
+    <div class="kpis" id="kpis" aria-live="polite"></div>
+    <div class="seg seg-wide tabs" role="tablist">
+      <button role="tab" id="tab-zone" aria-selected="true" aria-controls="pane-zone">Dettaglio</button>
+      <button role="tab" id="tab-rank" aria-selected="false" aria-controls="pane-rank">Classifica</button>
+    </div>
+    <section id="pane-zone" class="pane" role="tabpanel"></section>
+    <section id="pane-rank" class="pane" role="tabpanel" hidden></section>
+    <footer class="note" id="note"></footer>
+  </aside>
+  <div id="loading" class="loading">Carico i dati</div>
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="territorio.js"></script>
-<script src="cluster.js"></script>
-<script src="app.js"></script>
+<script src="territorio.js?v=2"></script>
+<script src="cluster.js?v=2"></script>
+<script src="previsioni.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

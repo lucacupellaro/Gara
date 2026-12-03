@@ -1,9 +1,10 @@
-# pipeline dati (scripts/*.py). build_data.py e omi_lazio.py usano solo la libreria standard.
-numpy
-pandas
-geopandas
-pyogrio
-shapely
+# Pipeline dati della web app: scripts/*.py (territorio, cluster, OSM) e pipeline/*.py (previsioni, commenti).
+# webapp/build_data.py, scripts/omi_lazio.py e pipeline/build_commenti.py usano solo la libreria standard.
+numpy>=1.26
+pandas>=2.2
+geopandas>=1.0
+pyogrio>=0.10
+shapely>=2.0
 pyproj
-osmium
+osmium>=4.0
 scikit-learn

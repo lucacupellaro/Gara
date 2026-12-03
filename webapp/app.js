@@ -5,14 +5,14 @@ const PAL = {
   light: {
     seq: ['#84b9f3', '#519ced', '#2370cd', '#1757ac', '#0e3d7e'],
     div: ['#b3292b', '#ec4647', '#f2a09f', '#efefef', '#84b9f3', '#2370cd', '#0e3d7e'],
-    nodata: '#d4d4d4', line: '#2370cd', surface: '#ffffff', ink: '#191919', ink2: '#666666',
-    grid: '#e7e7e7', axis: '#c2c2c2',
+    nodata: '#d4d4d4', line: '#1757ac', surface: '#ffffff', ink: '#171717', ink2: '#525252',
+    grid: '#ededed', axis: '#c8c8c8',
   },
   dark: {
     seq: ['#1757ac', '#2370cd', '#519ced', '#84b9f3', '#cce3fd'],
     div: ['#f6b3b3', '#eb6263', '#9a2c2d', '#383838', '#1757ac', '#338ced', '#9dc8f7'],
-    nodata: '#3d3d3d', line: '#338ced', surface: '#191919', ink: '#efefef', ink2: '#9c9c9c',
-    grid: '#303030', axis: '#474747',
+    nodata: '#3d3d3d', line: '#6aa6f0', surface: '#171718', ink: '#ededed', ink2: '#a3a3a3',
+    grid: '#2c2c2e', axis: '#4a4a4c',
   },
 };
 const DIV_BREAKS = [-10, -5, -1, 1, 5, 10];
@@ -28,13 +28,13 @@ const METRICS = {
   rent:   { label: 'Affitto',            unit: '€/m²/mese', fmt: (v) => `${nf2.format(v)} €/m²/mese`,   short: (v) => nf2.format(v) },
   yield:  { label: 'Rendimento lordo',   unit: '% annuo',   fmt: (v) => `${nf1.format(v)} %`,           short: (v) => nf1.format(v) },
   change: { label: 'Variazione vendita', unit: '%',         fmt: (v) => `${signed(v)} %`,               short: (v) => signed(v) },
-  pred:   { label: 'Previsione vendita (prossimo sem.)', unit: '€/m²', fmt: (v) => `${nf0.format(v)} €/m²`, short: (v) => nf0.format(v) },
+  pred:   { label: 'Previsione vendita', get unit() { return `% a ${S.hor} ${S.hor === 1 ? 'anno' : 'anni'}`; }, fmt: (v) => `${signed(v)} %`, short: (v) => signed(v) },
 };
 
-const S = { mode: 'zone', uso: 'R', tip: null, metric: 'sale', sem: 0, base: 0, prov: '', sel: null, theme: 'auto', fit: false,
+const S = { mode: 'zone', hor: 3, uso: 'R', tip: null, metric: 'sale', sem: 0, base: 0, prov: '', sel: null, theme: 'light', fit: false,
             vals: new Map(), rank: [], cls: null,
             clHi: null, ind: 'zona_sismica_max', selCom: null, cvals: new Map(), crank: [], ccls: null };
-let D = null, GEO = null, map = null, tiles = null, layer = null, legendCtl = null;
+let D = null, GEO = null, map = null, tiles = null, layer = null;
 const byKey = new Map();      // zoneKey -> Map(sem*4096+tip -> row)
 const featByKey = new Map();  // zoneKey -> Leaflet layer
 const $ = (s) => document.querySelector(s);
@@ -73,7 +73,7 @@ const mid = (a, b) => (a != null && b != null ? (a + b) / 2 : null);
 
 function metricValue(k, sem, tip, metric = S.metric) {
   const r = rowOf(k, sem, tip);
-  if (metric === 'pred') return predictSale(k, sem, tip);
+  if (metric === 'pred') return predChange(k);
   if (metric === 'change') {
     const r0 = rowOf(k, S.base, tip);
     const a = r ? mid(r[4], r[5]) : null, b = r0 ? mid(r0[4], r0[5]) : null;
@@ -90,7 +90,7 @@ const inFilter = (k) => !S.prov || (D.zones[k] && D.zones[k].p === S.prov);
 
 /* ------------------------------------------------------------------ classes & colours */
 function computeClasses(values) {
-  if (S.metric === 'change') return { type: 'div', breaks: DIV_BREAKS };
+  if (S.metric === 'change' || S.metric === 'pred') return { type: 'div', breaks: DIV_BREAKS };
   const v = values.slice().sort((a, b) => a - b);
   if (!v.length) return { type: 'seq', breaks: [] };
   const q = (p) => v[Math.min(v.length - 1, Math.floor(p * v.length))];
@@ -127,17 +127,18 @@ function tooltipContent(k) {
   const tipName = D.tips[S.tip] ? D.tips[S.tip][1] : '';
   return el('div', {},
     el('strong', { text: v == null ? 'nessun dato' : METRICS[S.metric].fmt(v) }),
-    el('div', { text: `${METRICS[S.metric].label} · ${tipName}` , class: 'muted' }),
+    el('div', { text: S.metric === 'pred' ? `Previsione a ${S.hor} ${S.hor === 1 ? 'anno' : 'anni'} · abitazioni civili` : `${METRICS[S.metric].label} · ${tipName}`, class: 'muted' }),
     el('div', { text: `${z.m} (${z.p}) · zona ${z.z}` }),
     z.n ? el('div', { class: 'muted', text: z.n.length > 90 ? `${z.n.slice(0, 88)}…` : z.n }) : null,
   );
 }
 
+const tileUrl = () => `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_${isDark() ? 'Dark' : 'Light'}_Gray_Base/MapServer/tile/{z}/{y}/{x}`;
 function initMap() {
   map = L.map('map', { preferCanvas: true, zoomSnap: 0.5 }).setView([41.9, 12.75], 8);
-  tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · Dati: Agenzia delle Entrate – OMI',
+  tiles = L.tileLayer(tileUrl(), {
+    maxZoom: 16,
+    attribution: 'Base &copy; Esri, HERE, Garmin, &copy; OpenStreetMap · Dati: Agenzia delle Entrate – OMI',
   }).addTo(map);
   map.on('moveend', () => { if (S.fit) refresh(); });
   layer = L.geoJSON(GEO, {
@@ -154,9 +155,6 @@ function initMap() {
   }).addTo(map);
   if (layer.getBounds().isValid()) map.fitBounds(layer.getBounds(), { padding: [10, 10] });
 
-  legendCtl = L.control({ position: 'bottomleft' });
-  legendCtl.onAdd = () => { const b = el('div', { class: 'legend', id: 'legend' }); L.DomEvent.disableClickPropagation(b); return b; };
-  legendCtl.addTo(map);
   if (T) { initComuni(); initLayersPanel(); }
 }
 
@@ -165,6 +163,8 @@ function applyMode() {
   document.querySelectorAll('.for-zone').forEach((e) => { e.hidden = m !== 'zone'; });
   document.querySelectorAll('.for-comune').forEach((e) => { e.hidden = m !== 'comune'; });
   $('#base-wrap').hidden = !(m === 'zone' && S.metric === 'change');
+  $('#hor-wrap').hidden = !(m === 'zone' && S.metric === 'pred');
+  document.querySelector('.sem').hidden = m !== 'zone' || S.metric === 'pred';
   document.querySelectorAll('.for-colored').forEach((e) => { e.hidden = m === 'none' || m.startsWith('cluster'); });
   if (m === 'zone' || m === 'cluster_zone') layer.addTo(map); else map.removeLayer(layer);
   if (comLayer) { if (m === 'comune' || m === 'cluster_comuni') comLayer.addTo(map); else map.removeLayer(comLayer); }
@@ -179,7 +179,7 @@ function renderLegend() {
   if (isCluster()) { renderLegendCluster(box); return; }
   const m = METRICS[S.metric], cls = S.cls, cols = classColors(cls), P = pal();
   const tipName = D.tips[S.tip] ? D.tips[S.tip][1] : '';
-  box.append(el('div', { class: 't', text: `${m.label} (${m.unit})` }), el('div', { class: 'muted', text: tipName }));
+  box.append(el('div', { class: 't', text: `${m.label} (${m.unit})` }), el('div', { class: 'muted', text: S.metric === 'pred' ? 'abitazioni civili, stato normale' : tipName }));
   const row = (color, label, nodata = false) => {
     const r = el('div', { class: 'row' }); const sw = el('span', { class: nodata ? 'sw nodata' : 'sw' });
     if (!nodata) { sw.style.background = color; sw.style.boxShadow = `inset 0 0 0 1px ${P.grid}`; }
@@ -313,14 +313,11 @@ function renderZone() {
   );
   if (!featByKey.has(k)) pane.append(el('div', { class: 'muted', text: `Zona senza perimetro nel ${D.geomSem} (non più esistente o ridefinita).` }));
 
+  const fc = forecastSection(pvZone(k), 'Abitazioni civili in stato normale, in questa zona OMI', k);
+  if (fc) pane.append(fc);
+
   // history chart for the selected tipologia
   const cm = S.metric === 'change' || S.metric === 'pred' ? 'sale' : S.metric;
-  const fp = predictSale(k, S.sem, S.tip);
-  if (fp != null) {
-    pane.append(el('div', { class: 'pred' },
-      el('span', { class: 'muted', text: `Previsione vendita semestre successivo a ${semLabel(S.sem)} · modello ${PREDICTOR.name}: ` }),
-      el('strong', { text: `${nf0.format(fp)} €/m²` })));
-  }
   const tipName = D.tips[S.tip] ? D.tips[S.tip][1] : '';
   pane.append(el('h3', { text: `${METRICS[cm].label} · ${tipName} — storico (${METRICS[cm].unit})` }));
   pane.append(buildChart(k, cm));
@@ -386,14 +383,11 @@ function buildChart(k, cm) {
 
   const W = 400, H = 200, m = { l: 46, r: 14, t: 12, b: 28 };
   const iw = W - m.l - m.r, ih = H - m.t - m.b;
-  // forecast point (sale only): next semester after the selected one, from the placeholder model
-  const fc = cm === 'sale' && rowOf(k, S.sem, S.tip) ? { i: S.sem + 1, v: predictSale(k, S.sem, S.tip) } : null;
-  const nx = fc && fc.i >= n ? n + 1 : n;   // extend the x domain by one slot when needed
-  const lo = Math.min(...data.map((p) => p.lo ?? p.v), fc && fc.v != null ? fc.v : Infinity);
-  const hi = Math.max(...data.map((p) => p.hi ?? p.v), fc && fc.v != null ? fc.v : -Infinity);
+  const lo = Math.min(...data.map((p) => p.lo ?? p.v));
+  const hi = Math.max(...data.map((p) => p.hi ?? p.v));
   const ticks = niceTicks(lo, hi);
   const y0 = ticks[0], y1 = ticks[ticks.length - 1];
-  const x = (i) => m.l + (nx === 1 ? iw / 2 : (i / (nx - 1)) * iw);
+  const x = (i) => m.l + (n === 1 ? iw / 2 : (i / (n - 1)) * iw);
   const y = (v) => m.t + ih - ((v - y0) / (y1 - y0 || 1)) * ih;
   const svg = sv('svg', { viewBox: `0 0 ${W} ${H}` });
 
@@ -423,13 +417,6 @@ function buildChart(k, cm) {
     const isSel = p.i === S.sem;
     svg.append(sv('circle', { cx: x(p.i), cy: y(p.v), r: isSel ? 5.5 : 4, fill: P.line, stroke: P.surface, 'stroke-width': 2 }));
   }
-  if (fc && fc.v != null) {
-    const p0 = data.find((p) => p.i === S.sem);
-    if (p0) svg.append(sv('line', { x1: x(p0.i), y1: y(p0.v), x2: x(fc.i), y2: y(fc.v), stroke: P.line, 'stroke-width': 2, 'stroke-dasharray': '4 3' }));
-    svg.append(sv('circle', { cx: x(fc.i), cy: y(fc.v), r: 4.5, fill: P.surface, stroke: P.line, 'stroke-width': 2 }));
-    if (fc.i >= n) { const tx = sv('text', { x: x(fc.i), y: H - 8, 'text-anchor': 'end' }); tx.textContent = 'prev.'; svg.append(tx); }
-    data.push({ i: fc.i, lo: null, hi: null, v: fc.v, forecast: true });
-  }
 
   // crosshair + tooltip (snaps to nearest semester with data)
   const cross = sv('line', { y1: m.t, y2: m.t + ih, stroke: P.axis, 'stroke-width': 1, visibility: 'hidden' });
@@ -445,15 +432,6 @@ function buildChart(k, cm) {
     const p = data[cursor], px = x(p.i), py = y(p.v);
     cross.setAttribute('x1', px); cross.setAttribute('x2', px); cross.setAttribute('visibility', 'visible');
     dot.setAttribute('cx', px); dot.setAttribute('cy', py); dot.setAttribute('visibility', 'visible');
-    if (p.forecast) {
-      tip.replaceChildren(el('strong', { text: METRICS[cm].fmt(p.v) }),
-        el('div', { class: 'muted', text: `previsione · modello ${PREDICTOR.name}` }));
-      tip.hidden = false;
-      const r0 = svg.getBoundingClientRect();
-      tip.style.left = `${Math.min(Math.max(px * (r0.width / W), 70), r0.width - 70)}px`;
-      tip.style.top = `${py * (r0.height / H) - 10}px`;
-      return;
-    }
     tip.replaceChildren(
       el('strong', { text: METRICS[cm].fmt(p.v) }),
       el('div', { class: 'muted', text: p.lo != null ? `min ${METRICS[cm].short(p.lo)} · max ${METRICS[cm].short(p.hi)}` : '' }),
@@ -513,13 +491,14 @@ function renderNote() {
     el('div', { text: `Perimetri delle zone: semestre ${D.geomSem}; per i semestri precedenti i valori sono agganciati per codice zona.` }),
     partial.length ? el('div', { text: `Download in corso, semestri parziali: ${partial.join(', ')} (* nel grafico).` }) : null,
     S.mode !== 'zone' ? extra : null,
+    PV ? el('div', { text: `Previsioni: ${PV.modello}, stimate sulle quotazioni ${PV.semestri[0].slice(0, 4)}–${PV.semestri[PV.semestri.length - 1].slice(0, 4)} con rischi e servizi del territorio. Sono stime con incertezza, non valori di mercato.` }) : null,
     el('div', { text: `Dati generati: ${D.generated}.` })].filter(Boolean));
 }
 function applyTheme() {
   if (S.theme === 'auto') delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = S.theme;
   $('#theme-btn').textContent = `Tema: ${S.theme === 'auto' ? 'auto' : S.theme === 'dark' ? 'scuro' : 'chiaro'}`;
-  if (tiles) { if (T) restyleOverlays(); refresh(); }
+  if (tiles) { tiles.setUrl(tileUrl()); if (T) restyleOverlays(); refresh(); }
 }
 
 function initControls() {
@@ -545,7 +524,9 @@ function initControls() {
   baseSel.value = String(S.base);
   baseSel.addEventListener('change', () => { S.base = +baseSel.value; refresh(); });
 
-  $('#f-metric').addEventListener('change', (e) => { S.metric = e.target.value; $('#base-wrap').hidden = S.metric !== 'change'; refresh(); });
+  $('#f-metric').addEventListener('change', (e) => { S.metric = e.target.value; applyMode(); refresh(); });
+  $('#f-hor').append(...horizonButtons(setHor));
+  if (!PV) { const o = $('#f-metric option[value="pred"]'); o.disabled = true; o.textContent += ' – esegui pipeline/build_previsioni.py'; }
 
   const modeSel = $('#f-mode');
   if (!T) modeSel.querySelectorAll('option:not([value="zone"])').forEach((o) => { o.disabled = true; o.textContent += ' – esegui build_territorio.py'; });
@@ -585,7 +566,7 @@ function initControls() {
   $('#tab-zone').addEventListener('click', () => showTab('zone'));
   $('#tab-rank').addEventListener('click', () => showTab('rank'));
   $('#theme-btn').addEventListener('click', () => {
-    S.theme = { auto: 'light', light: 'dark', dark: 'auto' }[S.theme]; applyTheme();
+    S.theme = { light: 'dark', dark: 'auto', auto: 'light' }[S.theme]; applyTheme();
   });
   mq.addEventListener('change', () => { if (S.theme === 'auto') applyTheme(); });
 }
@@ -598,6 +579,7 @@ function initControls() {
       fetch('data/zones.geojson').then((r) => { if (!r.ok) throw new Error(`zones.geojson: HTTP ${r.status}`); return r.json(); }),
       loadTerritorio(),
       loadClusters(),
+      loadPrevisioni(),
     ]);
     D = d; GEO = g;
   } catch (err) {

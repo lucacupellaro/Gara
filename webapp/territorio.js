@@ -1,16 +1,6 @@
 'use strict';
-/* Territorio: layer di rischio (ISPRA), sismica per comune, servizi OSM, indicatori per comune
-   e il modello di previsione provvisorio. Usa i globali di app.js (S, D, map, el, pal, ...). */
-
-/* ------------------------------------------------------------------ price model (placeholder) */
-/* Modello provvisorio: valore del semestre selezionato x moltiplicatore fisso.
-   Per collegare il modello vero basta sostituire predictSale(k, sem, tip) -> €/m² o null. */
-const PREDICTOR = { name: 'provvisorio ×1,09', mult: 1.09 };
-function predictSale(k, sem, tip) {
-  const r = rowOf(k, sem, tip);
-  const v = r ? mid(r[4], r[5]) : null;
-  return v == null ? null : v * PREDICTOR.mult;
-}
+/* Territorio: layer di rischio (ISPRA), sismica per comune, servizi OSM e indicatori per comune.
+   La previsione dei prezzi e' in previsioni.js. Usa i globali di app.js (S, D, map, el, pal, ...). */
 
 /* ------------------------------------------------------------------ overlay palettes (validated, ordinal) */
 const HZ_PAL = {
@@ -280,6 +270,10 @@ function renderComuneDetail(pane) {
   const p = comFeat.get(S.selCom).feature.properties;
   pane.append(el('h2', { text: `${p.nome} (${p.prov || ''})` }),
     el('div', { class: 'muted', text: `ISTAT ${p.istat} · catasto ${p.catasto} · zona sismica ${p.zona_sismica || '—'} · ${nf1.format(comVal(p.catasto, 'area_km2'))} km²` }));
+  const pc = pvComune(S.selCom);
+  const fc = forecastSection(pc, pc ? `Mediana delle ${pc.n} zone OMI del Comune con la serie completa` : null, S.selCom);
+  if (fc) pane.append(fc);
+  pane.append(el('h3', { text: 'Rischi e servizi' }));
   pane.append(el('p', { class: 'muted', text: 'Distanze dal municipio (o da un punto interno al comune). 0 km = il punto è dentro l’area. I servizi fuori comune contano per la distanza. Clic su una riga per mapparla.' }));
   pane.append(indicatorTable(indicatorCols(), (c) => comVal(p.catasto, c), S.ind));
 }
@@ -362,34 +356,25 @@ function restyleOverlays() {
 }
 
 function initLayersPanel() {
-  const ctl = L.control({ position: 'topright' });
-  ctl.onAdd = () => {
-    const box = el('div', { class: 'legend layers-panel' });
-    L.DomEvent.disableClickPropagation(box); L.DomEvent.disableScrollPropagation(box);
-    const head = el('button', { type: 'button', class: 'ghost lp-toggle', 'aria-expanded': 'false', text: 'Layer: rischi e servizi ▸' });
-    const body = el('div', { class: 'lp-body', hidden: '' });
-    head.addEventListener('click', () => { const open = body.hidden; body.hidden = !open; head.setAttribute('aria-expanded', String(open)); head.textContent = open ? 'Layer: rischi e servizi ▾' : 'Layer: rischi e servizi ▸'; });
-    const cnt = (id) => { const m = T.layers.find((l) => l.id === id); return m ? ` (${nf0.format(m.n)})` : ''; };
-    const check = (id, label, fn, swClass = 'sw') => {
-      const inp = el('input', { type: 'checkbox' });
-      inp.addEventListener('change', () => fn(inp.checked));
-      return el('label', { class: 'lp-row' }, inp, el('span', { class: swClass, 'data-swatch': id }), document.createTextNode(label));
-    };
-    body.append(el('div', { class: 't', text: 'Confini' }),
-      check('outline', 'Confini comunali', (on) => { if (on) comOutline.addTo(map); else map.removeLayer(comOutline); }, 'sw outline'));
-    body.append(el('div', { class: 't', text: 'Pericolosità idraulica (ISPRA 2020)' }));
-    HAZARDS.filter((h) => h[2] === 'idro').forEach((h) => body.append(check(h[0], h[1].replace('Alluvione – ', '') + cnt(h[0]), (on) => setHazard(h[0], on))));
-    body.append(el('div', { class: 't', text: 'Pericolosità frana PAI (ISPRA 2024)' }));
-    HAZARDS.filter((h) => h[2] === 'frana').forEach((h) => body.append(check(h[0], h[1].replace('Frana – ', '') + cnt(h[0]), (on) => setHazard(h[0], on))));
-    body.append(el('div', { class: 'muted', text: 'Sismica: scegli “Indicatori territoriali” → “Zona sismica”.' }));
-    for (const [gname, cats] of SVC_GROUPS) {
-      body.append(el('div', { class: 't', text: `Servizi · ${gname}` }));
-      cats.filter((c) => T.serviceCats.includes(c)).forEach((c) => body.append(check('svc:' + c, SVC_LABEL[c], (on) => setService(c, on), 'sw dot')));
-    }
-    body.append(el('div', { class: 'muted', text: '© OpenStreetMap (ODbL) · ISPRA · Regione Lazio' }));
-    box.append(head, body);
-    return box;
+  const box = el('div', { class: 'layers-panel' });
+  const cnt = (id) => { const m = T.layers.find((l) => l.id === id); return m ? nf0.format(m.n) : ''; };
+  const check = (id, label, fn, swClass = 'sw', count = '') => {
+    const inp = el('input', { type: 'checkbox' });
+    inp.addEventListener('change', () => fn(inp.checked));
+    return el('label', { class: 'lp-row' }, inp, el('span', { class: swClass, 'data-swatch': id }), el('span', { text: label }), el('span', { class: 'lp-count', text: count }));
   };
-  ctl.addTo(map);
+  box.append(el('div', { class: 't', text: 'Confini' }),
+    check('outline', 'Confini comunali', (on) => { if (on) comOutline.addTo(map); else map.removeLayer(comOutline); }, 'sw outline'));
+  box.append(el('div', { class: 't', text: 'Pericolosità idraulica · ISPRA 2020' }));
+  HAZARDS.filter((h) => h[2] === 'idro').forEach((h) => box.append(check(h[0], h[1].replace('Alluvione – ', '').replace(/^./, (c) => c.toUpperCase()), (on) => setHazard(h[0], on), 'sw', cnt(h[0]))));
+  box.append(el('div', { class: 't', text: 'Pericolosità frana PAI · ISPRA 2024' }));
+  HAZARDS.filter((h) => h[2] === 'frana').forEach((h) => box.append(check(h[0], h[1].replace('Frana – ', '').replace(/^./, (c) => c.toUpperCase()), (on) => setHazard(h[0], on), 'sw', cnt(h[0]))));
+  box.append(el('div', { class: 'muted', text: 'Sismica: “Indicatori territoriali” → “Zona sismica”' }));
+  for (const [gname, cats] of SVC_GROUPS) {
+    box.append(el('div', { class: 't', text: gname }));
+    cats.filter((c) => T.serviceCats.includes(c)).forEach((c) => box.append(check('svc:' + c, SVC_LABEL[c], (on) => setService(c, on), 'sw dot')));
+  }
+  box.append(el('div', { class: 'muted', text: '© OpenStreetMap (ODbL) · ISPRA · Regione Lazio' }));
+  $('#layers').replaceChildren(box);
   restyleOverlays();
 }

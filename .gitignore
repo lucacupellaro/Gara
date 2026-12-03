@@ -3,3 +3,30 @@
 # ---------------------------------------------------------------------------
 # ISPRA PIR: indicatori di rischio aggregati (comuni/province/regioni/Italia)
 dataset/*
+
+# dati grezzi e generati (vedi README per rigenerarli)
+data/
+# ...tranne i dati della web app statica
+!webapp/data/
+
+# ambienti
+.venv/
+__pycache__/
+
+# segreti
+.env
+*.env
+.env.*
+
+# tutti i CSV, ovunque
+*.csv
+*.CSV
+
+# varie
+*.log
+.DS_Store
+.vscode/
+.idea/
+
+# bytecode Python
+*.pyc
