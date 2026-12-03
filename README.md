@@ -7,6 +7,8 @@ Web app statica (HTML, CSS, JavaScript e Leaflet) che mostra sulla mappa del Laz
 - i cluster di zone e Comuni costruiti su prezzi, rischi e servizi;
 - la previsione del prezzo al m² a 1–5 anni con bande di confidenza.
 
+La documentazione tecnica completa (fonti, dataset, clustering, modello di previsione, validazione e limiti) è in [`docs/DOCUMENTAZIONE_TECNICA.md`](docs/DOCUMENTAZIONE_TECNICA.md).
+
 ## Avvio
 
 ```bash
